@@ -1,0 +1,40 @@
+{
+  "name": "splitbit",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "A daily public receipt of who gets paid in Solana's long tail: devs, snipers, smart money or retail. Powered by CoinGecko API.",
+  "license": "MIT",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "dev": "npm run dev -w @splitbit/app",
+    "build": "npm run build -w @splitbit/app",
+    "start": "npm run start -w @splitbit/app",
+    "test": "vitest run",
+    "typecheck": "tsc -p packages/core && tsc -p packages/shared && npm run typecheck -w @splitbit/app",
+    "db:generate": "npm run db:generate -w @splitbit/app",
+    "probe": "npm run probe -w @splitbit/app --",
+    "health": "npm run health -w @splitbit/app"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "tsx": "^4.23.15",
+    "typescript": "~5.9.3",
+    "vitest": "^5.1.2"
+  },
+  "allowScripts": {
+    "esbuild@0.25.12": true,
+    "esbuild@0.28.2": true
+  },
+  "overrides": {
+    "@esbuild-kit/core-utils": {
+      "esbuild": "^0.25.12"
+    }
+  }
+}

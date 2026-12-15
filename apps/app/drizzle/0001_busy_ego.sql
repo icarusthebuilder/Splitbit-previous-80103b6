@@ -1,0 +1,1 @@
+ALTER TABLE `launches` ADD `sampled_at` text;

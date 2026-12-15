@@ -1,0 +1,44 @@
+{
+  "name": "@splitbit/app",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "nuxt dev --dotenv ../../.env",
+    "build": "nuxt build",
+    "start": "node --env-file-if-exists=../../.env .output/server/index.mjs",
+    "postinstall": "nuxt prepare",
+    "typecheck": "nuxt typecheck && tsc -p test && tsc -p scripts",
+    "db:generate": "drizzle-kit generate",
+    "probe": "tsx --env-file-if-exists=../../.env scripts/probe.ts",
+    "dry-run": "tsx --env-file-if-exists=../../.env scripts/dry-run.ts",
+    "wallet:new": "tsx scripts/new-wallet.ts",
+    "wallet:airdrop": "tsx --env-file-if-exists=../../.env scripts/airdrop.ts",
+    "health": "tsx --env-file-if-exists=../../.env scripts/health.ts",
+    "recheck": "tsx --env-file-if-exists=../../.env scripts/recheck.ts"
+  },
+  "dependencies": {
+    "@fontsource/inter": "^5.3.1",
+    "@fontsource/source-serif-4": "^5.3.2",
+    "@libsql/client": "^0.18.0",
+    "@resvg/resvg-js": "^2.6.2",
+    "@wallet-standard/app": "^1.1.1",
+    "@wallet-standard/base": "^1.1.1",
+    "@splitbit/core": "*",
+    "@splitbit/shared": "*",
+    "drizzle-orm": "^0.45.4",
+    "h3": "^1.15.11",
+    "node-cron": "^4.6.0",
+    "nuxt": "^4.7.1",
+    "satori": "^0.64.3",
+    "vue": "^3.5.47",
+    "vue-router": "^5.5.3",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "drizzle-kit": "^0.31.11",
+    "tailwindcss": "^4.3.5",
+    "vue-tsc": "^3.4.0"
+  }
+}

@@ -1,0 +1,1 @@
+ALTER TABLE `wallet_roles` ADD `avg_buy_usd` real;

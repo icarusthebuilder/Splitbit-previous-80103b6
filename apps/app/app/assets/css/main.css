@@ -1,0 +1,40 @@
+@import 'tailwindcss';
+
+/*
+ * Editorial "data newspaper" look. One colour per role, used everywhere (charts, badges, cards).
+ * Role palette validated with the dataviz validator (lightness band, chroma, CVD separation,
+ * contrast) on the paper surface; dark mode uses its own validated steps.
+ */
+@theme {
+  --color-paper: #f5f1e8;
+  --color-card: #fbf9f4;
+  --color-ink: #141414;
+  --color-muted: #5f5f5f;
+  --color-rule: #d9d3c5;
+  --color-role-developer: #6a4ce2;
+  --color-role-sniper: #ec4647;
+  --color-role-smart: #257de0;
+  --color-role-retail: #008a17;
+  --color-bar: #141414;
+  --font-display: 'Georgia', 'Times New Roman', serif;
+  --font-mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-paper: #191919;
+    --color-card: #222222;
+    --color-ink: #efefef;
+    --color-muted: #a3a3a3;
+    --color-rule: #3a3a3a;
+    --color-role-developer: #9887ef;
+    --color-role-sniper: #eb6263;
+    --color-role-smart: #338ced;
+    --color-role-retail: #0aac23;
+    --color-bar: #efefef;
+  }
+}
+
+body {
+  font-feature-settings: 'tnum';
+}

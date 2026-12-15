@@ -1,0 +1,9 @@
+# Secret scanning (run: gitleaks git . / gitleaks dir .). Leaked keys disqualify a hackathon entry.
+[extend]
+useDefault = true
+
+[[rules]]
+id = "coingecko-api-key"
+description = "CoinGecko API key"
+regex = '''CG-[A-Za-z0-9]{20,}'''
+keywords = ["CG-"]
