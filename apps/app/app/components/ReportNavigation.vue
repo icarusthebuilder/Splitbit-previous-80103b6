@@ -32,7 +32,9 @@ const links = [
 
 <template>
   <div class="home-top">
-    <NuxtLink to="/" class="home-brand"><i aria-hidden="true">&#9672;</i> Splitbit</NuxtLink>
+    <NuxtLink to="/">
+      <img src="/brand/splitbit.svg" alt="Splitbit" width="110" height="30">
+    </NuxtLink>
     <nav v-indicator aria-label="Main navigation">
       <NuxtLink v-for="[url, label] in links" :key="url" :to="url"
         :aria-current="url === activeParent ? 'location' : undefined">{{ label }}</NuxtLink>

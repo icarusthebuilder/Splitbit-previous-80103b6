@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { join } from 'node:path'
 import { ATTRIBUTION } from '@splitbit/core'
@@ -32,13 +32,26 @@ const ORDER: Role[] = ['developer', 'sniper', 'smart_money', 'retail']
 type Node = { type: string; props: Record<string, unknown> & { style?: Record<string, unknown>; children?: unknown } }
 const h = (type: string, style: Record<string, unknown>, children?: unknown): Node => ({ type, props: { style: { display: 'flex', ...style }, children } })
 
+let logoSource: string | undefined
+
+function shareLogo(): Node {
+  if (!logoSource) {
+    const logo = 'brand/splitbit-512.png'
+    const path = ['public', 'apps/app/public', '.output/public']
+      .map(directory => join(process.cwd(), directory, logo))
+      .find(candidate => existsSync(candidate))
+    if (!path) throw new Error('Missing Splitbit share logo')
+    logoSource = 'data:image/png;base64,' + readFileSync(path).toString('base64')
+  }
+  return { type: 'img', props: { src: logoSource, width: 146, height: 40 } }
+}
 
 export function cardTree(report: Report, siteHost: string): Node {
   const roles = ORDER.map((r) => report.roles.find((x) => x.role === r)).filter((r): r is NonNullable<typeof r> => !!r)
   const visible = roles.filter((r) => r.profitSharePct > 0)
   return h('div', { width: '100%', height: '100%', boxSizing: 'border-box', background: C.paper, color: C.ink, padding: '48px 64px 40px', flexDirection: 'column', fontFamily: 'Inter' }, [
-    h('div', { justifyContent: 'space-between', alignItems: 'baseline', borderBottom: `3px solid ${C.ink}`, paddingBottom: 14 }, [
-      h('div', { fontFamily: 'Serif', fontSize: 34, fontWeight: 700 }, 'Splitbit'),
+    h('div', { justifyContent: 'space-between', alignItems: 'center', borderBottom: `3px solid ${C.ink}`, paddingBottom: 14 }, [
+      shareLogo(),
       h('div', { fontSize: 19, color: C.muted, letterSpacing: 1.5 }, `SOLANA LAUNCHES · ${dateLabel(report.cohortDate).toUpperCase()}`),
     ]),
     h('div', { fontFamily: 'Serif', fontSize: 50, fontWeight: 700, lineHeight: 1.15, marginTop: 28, maxWidth: 1060 }, report.headline),
@@ -101,8 +114,8 @@ const tile = (label: string, value: string, note: string, last = false) =>
 export function standCardTree(stand: StandResult, days: number, siteHost: string): Node {
   const s = stand.summary!
   return h('div', { width: '100%', height: '100%', boxSizing: 'border-box', background: C.paper, color: C.ink, padding: '48px 64px 40px', flexDirection: 'column', fontFamily: 'Inter' }, [
-    h('div', { justifyContent: 'space-between', alignItems: 'baseline', borderBottom: `3px solid ${C.ink}`, paddingBottom: 14 }, [
-      h('div', { fontFamily: 'Serif', fontSize: 34, fontWeight: 700 }, 'Splitbit'),
+    h('div', { justifyContent: 'space-between', alignItems: 'center', borderBottom: `3px solid ${C.ink}`, paddingBottom: 14 }, [
+      shareLogo(),
       h('div', { fontSize: 19, color: C.muted, letterSpacing: 1.5 }, `WHERE DO I STAND? · LAST ${days} DAYS`),
     ]),
     h('div', { alignItems: 'center', marginTop: 30 }, [

@@ -20,8 +20,6 @@
   border-radius: 30px; padding: 22px 30px; height: 350px;
 }
 .home-top { display: flex; align-items: center; gap: 24px; position: relative; z-index: 2; }
-.home-brand { font-weight: 650; font-size: 25px; letter-spacing: -1.4px; }
-.home-brand i { font-style: normal; }
 .home-top > nav { position: absolute; left: 50%; transform: translateX(-50%); display: flex; background: #ffffff50; border-radius: 30px; padding: 4px; white-space: nowrap; }
 .home-top nav a, .home-menu summary { display: block; padding: 7px 13px; font-size: 13px; border-radius: 20px; }
 .home-menu nav a:hover, .home-menu nav [aria-current] { background: white; }

@@ -31,7 +31,7 @@ const titles = {
         <template v-if="report">
           <header>
             <a :href="`/r/${report.date}`" target="_blank" rel="noopener" aria-label="Open full report on Splitbit">
-              <span>&#9672; Splitbit</span>
+              <img src="/brand/splitbit.svg" alt="Splitbit" width="80" height="22">
               <IconArrowUpRight aria-hidden="true" />
             </a>
             <time :datetime="report.cohortDate">Solana &middot; {{ formatDate(report.cohortDate) }}</time>
