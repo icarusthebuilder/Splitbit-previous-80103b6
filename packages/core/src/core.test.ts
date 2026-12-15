@@ -116,3 +116,10 @@ describe('memo helpers', () => {
     expect(await findMemo(rpc([{ signature: 'C', err: null, memo: '[10] other' }, { signature: 'D', err: null, memo: null }]), 'addr', memo)).toBeNull()
   })
 })
+
+it('recovers from an upstream timeout without exposing response bodies', async () => {
+  const { cg, calls } = client([json({}, 408), json({ ok: true }), json({ private: 'hidden' }, 403)])
+  await expect(cg.get('/first')).resolves.toMatchObject({ data: { ok: true } })
+  await expect(cg.get('/next')).rejects.not.toThrow('hidden')
+  expect(calls).toHaveLength(3)
+})

@@ -1,0 +1,35 @@
+.archive > * { max-width: 1440px; margin-inline: auto; }
+.archive-head {
+  padding: clamp(18px, 3vw, 40px);
+  border-radius: 30px;
+  background: radial-gradient(ellipse at 18% 98%, #e1eef8, transparent 56%), #accdea;
+}
+.archive h1 { margin: 40px 0 24px; font-size: clamp(44px, 6vw, 84px); line-height: 1; letter-spacing: -.065em; }
+.archive-feature { display: flex; gap: clamp(20px, 4vw, 64px); align-items: center; }
+.archive-date {
+  flex: none; display: grid; place-items: center; align-content: center;
+  width: clamp(158px, 18vw, 244px); aspect-ratio: 1.15; border-radius: 22px;
+  background: linear-gradient(140deg, #ffffffe6, #ffffff60); backdrop-filter: blur(14px);
+  border: 1px solid #fff; box-shadow: 4px 8px 0 -3px #f4faff91, 8px 14px 0 -5px #f4faff70, 0 16px 30px #2448621c;
+}
+.archive-date strong { font-size: clamp(60px, 8vw, 110px); line-height: 1; font-weight: 500; letter-spacing: -.075em; }
+.archive-feature p, .archive-months time { font-size: 14px; color: #405665; }
+.archive-feature h2 { max-width: 40ch; margin: 7px 0 16px; font-size: clamp(22px, 2.4vw, 36px); line-height: 1.16; }
+.archive-feature a { display: inline-flex; gap: 8px; align-items: center; background: #202c39; color: white; border-radius: 28px; padding: 10px 16px; }
+.archive-feature svg, .archive-months svg { width: 18px; height: 18px; }
+.archive-months { margin-block: 14px; background: white; border-radius: 22px; padding: 6px clamp(16px, 3vw, 40px); }
+.archive-months summary, .archive-months a { display: flex; align-items: center; gap: 18px; padding: 17px 4px; }
+.archive-months summary { cursor: pointer; justify-content: space-between; font-weight: 500; font-size: 20px; }
+.archive-months summary::-webkit-details-marker { display: none; }
+.archive-months details[open] > summary svg { transform: rotate(180deg); }
+.archive-months li, .archive-months details + details { border-top: 1px solid var(--color-rule); }
+.archive-months time { flex: 0 0 110px; }
+.archive-months a svg { margin-left: auto; flex: none; }
+.archive-months a:hover { background: #f3f7fa; }
+.archive :is(a, summary):focus-visible { outline: 3px solid #245879; outline-offset: 2px; }
+@media (max-width: 600px) {
+  .archive-feature { align-items: flex-start; flex-direction: column; }
+  .archive-date { width: 145px; aspect-ratio: 1.4; }
+  .archive-months a { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; }
+  .archive-months a svg { grid-area: 1 / 2 / 3; }
+}

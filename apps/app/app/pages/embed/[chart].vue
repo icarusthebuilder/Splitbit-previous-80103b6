@@ -12,5 +12,5 @@ const isChart = (c: string): c is Chart => (CHARTS as readonly string[]).include
 
 <template>
   <EmbedView v-if="isChart(chart)" :key="chart" :chart="chart" />
-  <NotFoundView v-else />
+  <NotFoundView v-else context="embed" />
 </template>

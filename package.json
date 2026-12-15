@@ -13,6 +13,7 @@
     "node": ">=22.12"
   },
   "scripts": {
+    "preview:mock": "npm run preview:mock -w @splitbit/app",
     "dev": "npm run dev -w @splitbit/app",
     "build": "npm run build -w @splitbit/app",
     "start": "npm run start -w @splitbit/app",

@@ -15,13 +15,13 @@ const showTable = ref(false)
 </script>
 
 <template>
-  <figure class="relative">
+  <figure :class="{ 'role-split': !compact }" class="relative">
     <div class="flex h-14 w-full gap-[2px]" role="img" :aria-label="ordered.map((r) => `${ROLE_LABEL[r.role]} ${formatPct(r.profitSharePct, 1)}`).join(', ')">
       <button
         v-for="(r, i) in visible"
         :key="r.role"
         type="button"
-        class="relative h-full min-w-[3px] cursor-default outline-offset-2 transition-opacity focus-visible:outline-2"
+        class="relative h-full min-w-[3px] cursor-default outline-offset-2 focus-visible:outline-2"
         :class="[ROLE_BG[r.role], i === 0 ? 'rounded-l' : '', i === visible.length - 1 ? 'rounded-r' : '', hover && hover.role !== r.role ? 'opacity-40' : '']"
         :style="{ width: `${r.profitSharePct}%` }"
         :aria-label="`${ROLE_LABEL[r.role]}: ${formatPct(r.profitSharePct, 1)} of profit`"
@@ -57,12 +57,12 @@ const showTable = ref(false)
         <span class="inline-block size-3 rounded-sm" :class="ROLE_BG[r.role]" />
         {{ ROLE_LABEL[r.role] }} <span class="font-mono text-muted">{{ formatPct(r.profitSharePct, 1) }}</span>
       </span>
-      <button v-if="!compact" type="button" class="ml-auto text-xs text-muted underline" @click="showTable = !showTable">
+      <button v-if="!compact" type="button" class="ml-auto text-xs text-muted underline" :aria-expanded="showTable" @click="showTable = !showTable">
         {{ showTable ? 'Hide table' : 'Show as table' }}
       </button>
     </figcaption>
 
-    <table v-if="showTable" class="mt-3 w-full text-left text-sm">
+    <ExpandPanel v-if="!compact" :open="showTable"><table class="mt-3 w-full text-left text-sm">
       <thead class="border-b border-ink text-muted">
         <tr><th class="py-1">Role</th><th class="text-right">Profit share</th><th class="text-right">Wallets</th><th class="text-right">Median PnL</th></tr>
       </thead>
@@ -74,6 +74,6 @@ const showTable = ref(false)
           <td class="text-right">{{ formatSignedUsd(r.medianPnlUsd) }}</td>
         </tr>
       </tbody>
-    </table>
+    </table></ExpandPanel>
   </figure>
 </template>

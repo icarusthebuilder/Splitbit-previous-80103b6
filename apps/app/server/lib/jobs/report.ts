@@ -125,6 +125,7 @@ export const LOCAL_LINKS_WAITING = 'report links point to localhost: set PUBLIC_
 export async function commitPendingReports(deps: Deps, commit = commitMemo) {
   const secretKey = deps.cfg.MEMO_SECRET_KEY
   if (!secretKey) return { skipped: 'no MEMO_SECRET_KEY' }
+  if (!deps.cfg.MEMO_ENABLED) return { skipped: 'Memo disabled' }
   const { db, t } = deps.database
   const pending = await db.select().from(t.reports).where(isNull(t.reports.commitTx)).orderBy(desc(t.reports.date)).limit(3)
   let committed = 0
@@ -134,12 +135,17 @@ export async function commitPendingReports(deps: Deps, commit = commitMemo) {
       held += 1
       continue
     }
+    const { commit: proof, ...body } = JSON.parse(r.json) as Report
+    if (deps.cfg.APP_ENV === 'production' && (
+      proof.tx || proof.hash !== r.hash || reportHash(body) !== r.hash || body.date !== r.date ||
+      !body.thread.some(line => line.includes(`${deps.cfg.PUBLIC_URL}/r/${r.date}`))
+    )) return { committed, waiting: 'Report integrity or canonical URL mismatch' }
     let tx: string
     try {
-      tx = await commit({ rpcUrl: solanaRpcUrl(deps.cfg), secretKey, memo: memoText(r), priorityMicroLamports: memoPriority(deps.cfg) })
+      tx = await commit({ cluster: deps.cfg.SOLANA_CLUSTER, rpcUrl: solanaRpcUrl(deps.cfg), secretKey, memo: memoText(r), priorityMicroLamports: memoPriority(deps.cfg) })
     } catch (error) {
       // Usually an unfunded wallet; the report stays published and is committed on a later run.
-      return { pending: pending.length, committed, waiting: error instanceof Error ? error.message.slice(0, 160) : String(error) }
+      return { pending: pending.length, committed, waiting: deps.cfg.APP_ENV === 'production' ? 'Memo verification or submission failed' : String(error instanceof Error ? error.message : error) }
     }
     const report = JSON.parse(r.json) as Report
     report.commit = { hash: r.hash, tx, cluster: deps.cfg.SOLANA_CLUSTER }

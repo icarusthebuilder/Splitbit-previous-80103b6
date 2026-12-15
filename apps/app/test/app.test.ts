@@ -151,6 +151,35 @@ describe('with stored data', () => {
     ])
   })
 
+  it('summarizes all measured wallets before limiting the list and uses 24h sources', async () => {
+    const { db, t } = database
+    const mint = 'So11111111111111111111111111111111111111113'
+    const at = '2026-12-02T00:00:00Z'
+    await db.insert(t.launches).values({
+      mint, pool: 'summary-test', createdAt: at, discoveredAt: at, cohortDate: '2026-12-02',
+    })
+    expect((await get(`/tokens/${mint}/breakdown`)).body.summary.profitUsd).toBeNull()
+    await db.insert(t.measurements).values(['24h', '7d'].map((horizon, index) => ({
+      mint, horizon, at: index ? '2026-12-08T00:00:00Z' : at,
+      sourcesJson: JSON.stringify([{ endpoint: horizon, fetchedAt: at }]),
+    })))
+    await db.insert(t.walletRoles).values([
+      { mint, wallet: 'unknown', role: 'sniper', confidence: 1 },
+      { mint, wallet: 'paper', role: 'retail', confidence: 1, unrealizedUsd: 1000 },
+    ])
+    expect((await get(`/tokens/${mint}/breakdown`)).body.summary).toMatchObject({
+      profitUsd: 0, insiderSharePct: null, wallets: 1,
+    })
+    await db.insert(t.walletRoles).values(Array.from({ length: 31 }, (_, i) => ({
+      mint, wallet: String(i), role: i === 30 ? 'developer' : 'retail',
+      confidence: 1, realizedUsd: i === 30 ? 1 : 2,
+    })))
+    const { body } = await get(`/tokens/${mint}/breakdown`)
+    expect(body.wallets).toHaveLength(30)
+    expect(body.summary).toMatchObject({ profitUsd: 61, insiderSharePct: 1.6, wallets: 32 })
+    expect(body.sources).toEqual([{ endpoint: '24h', fetchedAt: at }])
+  })
+
   it('says so when CoinGecko reported no PnL for a wallet', async () => {
     const { db, t } = deps.database
     const quiet = 'Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB'

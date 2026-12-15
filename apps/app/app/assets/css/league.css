@@ -1,0 +1,38 @@
+.league-head,.league-sheet,.league > footer { max-width: 1440px; margin-inline: auto; }
+.league-head { position: relative; border-radius: 30px; padding: 22px 30px 64px; background: linear-gradient(115deg,#cbdfea 18%,#accdea 65%,#e0eff5); }
+.league-head h1 { margin-top: 40px; font-size: clamp(36px,4.6vw,68px); font-weight: 450; letter-spacing: -.065em; line-height: 1.05; }
+.league-sheet { position: relative; width: calc(100% - 44px); max-width: 1396px; margin-top: -32px; border-radius: 23px; padding: clamp(16px,3vw,42px); background: white; box-shadow: 0 12px 32px #244a6310; }
+.league-head:has(.home-menu[open]) { z-index: 3; }
+.league-tools,.league-period,.league-score { display: flex; align-items: center; gap: 12px; }
+.league-tools { align-items: flex-start; justify-content: space-between; margin-bottom: 26px; }
+.league-period { padding: 4px; background: #dceaf2cf; backdrop-filter: blur(12px); border-radius: 40px; gap: 2px; }
+.league-period button,.league-scoring summary { cursor: pointer; font-size: 14px; }
+.league-period button { padding: 8px 14px; border-radius: inherit; white-space: nowrap; }
+
+.league-scoring { max-width: 420px; }
+.league-scoring summary,.league-mobile summary { list-style: none; display: flex; align-items: center; gap: 5px; min-height: 40px; cursor: pointer; }
+.league details summary svg { width: 16px; }
+.league details[open] > summary svg { transform: rotate(180deg); }
+.league-scoring p { font-size: 14px; color: var(--color-muted); }
+.league-table { width: 100%; text-align: left; font-variant-numeric: tabular-nums; }
+.league-table :is(th,td) { padding: 18px 8px; border-bottom: 1px solid var(--color-rule); }
+.league-table thead th,.league-table small { font-size: 13px; font-weight: 450; color: var(--color-muted); }
+.league-table a:hover { text-decoration: underline; }
+.league-table .sample { padding-block: 10px; background: #f3f6f8; font-size: 14px; }
+.league-score meter { width: clamp(42px,8vw,130px); height: 9px; }
+.league-score meter::-webkit-meter-bar { background: #e7eef1; border: 0; }
+.league-score meter::-webkit-meter-optimum-value { background: #6899b9; }
+.league-score b { min-width: 2ch; }
+.league-mobile { display: none; }
+.league > footer { margin-top: 36px; }
+@media(max-width: 720px) {
+  .league-head { padding: 16px 16px 46px; }
+  .league-sheet { width: calc(100% - 10px); margin-top: -20px; }
+  .league-table .wide { display: none; }
+  .league-mobile { display: block; font-size: 12px; font-weight: normal; }
+  .league-mobile summary { width: 40px; }
+  .league-mobile span { display: block; }
+  .league-score { flex-direction: column; align-items: start; gap: 2px; }
+  .league-table :is(th,td) { vertical-align: top; padding-inline: 3px; }
+  .league-tools { flex-wrap: wrap; gap: 4px; }
+}

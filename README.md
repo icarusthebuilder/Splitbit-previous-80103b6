@@ -87,11 +87,7 @@ hourly        dailyReport   cohort of two days ago, once fully measured (01:00�
 
 Every number on the site comes from stored measurements; a day without measured tokens gets no report.
 
-**Deployment.** The collector runs on one machine with the CoinGecko key and a local SQLite database. Every 15 minutes the `syncPublic` job copies only what the site shows (reports, Fairness Scores, measured tokens, wallet roles) to an online libSQL database (Turso). The public site reads that database and holds no CoinGecko key, so it stays up when the collector machine is off. Details: [docs/DEPLOY.md](docs/DEPLOY.md).
-
-```
-collector (CoinGecko key) → local SQLite ──sync every 15 min──▶ Turso ◀── site (no key)
-```
+**Deployment.** Netlify serves the frontend assets and forwards requests to a single VPS running Nitro, the API, SQLite and the collector. Only the VPS has CoinGecko and signing credentials. See [deployment instructions](docs/DEPLOY.md).
 
 ## API
 

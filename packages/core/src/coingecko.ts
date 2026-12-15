@@ -26,9 +26,9 @@ export class CoinGeckoError extends Error {
   constructor(
     readonly status: number,
     readonly endpoint: string,
-    body: string,
+    _body: string,
   ) {
-    super(`CoinGecko ${status} on ${endpoint}: ${body.slice(0, 200)}`)
+    super(`CoinGecko ${status} on ${endpoint}`)
     this.name = 'CoinGeckoError'
   }
 
@@ -100,11 +100,21 @@ export class CoinGeckoClient {
   private async request(endpoint: string, attempt = 0): Promise<Sourced<unknown>> {
     await this.throttle()
     const header = this.plan === 'pro' ? 'x-cg-pro-api-key' : 'x-cg-demo-api-key'
-    const res = await this.fetchImpl(this.baseUrl + endpoint, {
-      headers: { accept: 'application/json', [header]: this.opts.apiKey },
-    })
+    let res: Response
+    try {
+      res = await this.fetchImpl(this.baseUrl + endpoint, {
+        headers: { accept: 'application/json', [header]: this.opts.apiKey },
+        signal: AbortSignal.timeout(12_000),
+        redirect: 'error',
+      })
+    } catch {
+      if (attempt) throw new Error('CoinGecko connection failed')
+      await this.sleep(2_000)
+      return this.request(endpoint, 1)
+    }
     this.opts.onRequest?.(endpoint, res.status)
-    if ((res.status === 429 || res.status >= 500) && attempt === 0) {
+    if ((res.status === 408 || res.status === 429 || res.status >= 500) && attempt === 0) {
+      await res.body?.cancel()
       const retryAfter = Number(res.headers.get('retry-after'))
       await this.sleep(Number.isFinite(retryAfter) && retryAfter > 0 ? Math.min(retryAfter, 60) * 1000 : 2_000)
       return this.request(endpoint, 1)

@@ -64,7 +64,7 @@ The methodology is fully open.
 | F6 | **Launchpad Fairness Score** | 0–100 per launchpad per day; 7-day and 30-day league (token-weighted means) |
 | F7 | **Report website** | `/` latest report, `/r/:date`, `/archive`, `/launchpads`, `/launchpads/:id`, `/methodology` |
 | F8 | **Share card + thread** | 1200×630 PNG per report (`/api/v1/og/:date.png`), link previews on `/` and `/r/:date`, "Post on X" + "Copy thread"; every number comes from the report |
-| F9 | **Embeds** | `/embed/roles`, `/embed/fairness`, `/embed/underwater` (`?date=`; follows the reader's light/dark setting), with attribution; "Embed chart" button gives the iframe snippet |
+| F9 | **Embeds** | `/embed/roles`, `/embed/fairness`, `/embed/underwater` (`?date=`; uses the same light palette as Home), with attribution; "Embed chart" button gives the iframe snippet |
 | F10 | **Where do I stand?** | Paste a wallet or connect one (Wallet Standard, read-only) → role, PnL and percentiles per token and overall; "Share my result" with its own card (`/api/v1/og/stand/:wallet.png`) and link preview |
 
 ### Stretch
@@ -165,7 +165,7 @@ Base `/api/v1`, all GET and public. Report and league responses are cacheable; t
 | `/reports/latest`, `/reports/:date` | Full report (shape in `packages/shared`): coverage (seen, sampled, measured, wallets, insufficient), totals, roles, launchpads, topTokens, concentration, insights, headline, thread, commit `{hash, tx, cluster}` |
 | `/launchpads?window=7d\|30d` | League: fairness, trend, tokens, insider share, retail underwater |
 | `/launchpads/:id?days=30` | Daily history of one launchpad |
-| `/tokens/:mint/breakdown` | Roles, up to 30 wallets (role, confidence, first-buy seconds, PnL), sources (endpoint + fetch time) |
+| `/tokens/:mint/breakdown` | 24h profit summary and role shares across all measured wallets, net PnL by role, up to 30 wallets (role, confidence, first-buy seconds, PnL), sources (endpoint + fetch time) |
 | `/wallets/:address/stand?days=7..30` | Items per token + summary (role, PnL or null when not reported, percentile vs retail, entry percentile, text) |
 | `/wallets/examples` | A sniper, a retail winner and a retail loser from the latest report, to try "Where do I stand?" with |
 | `/og/:date.png`, `/og/latest.png`, `/og/stand/:wallet.png` | Share cards |

@@ -1,34 +1,54 @@
 <script setup lang="ts">
-import Attribution from '../components/Attribution.vue'
-import { computed, ref } from 'vue'
-import { api } from '../utils/client.ts'
-import LaunchpadTable from '../components/LaunchpadTable.vue'
+import { computed } from 'vue'
+import { IconChevronDown } from '@tabler/icons-vue'
+import { api } from '../utils/client'
+import { formatPct } from '../utils/format'
+import { useApi } from '../composables/useApi'
+import ReportNavigation from '../components/ReportNavigation.vue'
 import PageState from '../components/PageState.vue'
-import { useApi } from '../composables/useApi.ts'
+import Sparkline from '../components/Sparkline.vue'
 
-const window = ref<'7d' | '30d'>('7d')
-const { data, error, loading } = useApi(() => api.launchpads(window.value))
-const rows = computed(() =>
-  (data.value?.items ?? []).map((l) => ({ id: l.id, name: l.name, fairness: l.fairness7d, tokens: l.tokens7d, insiderSharePct: l.insiderSharePct, retailUnderwaterPct: l.retailUnderwaterPct, trend: l.trend })),
-)
+const period = useLaunchpadPeriod()
+const { data, error, loading } = useApi(() => api.launchpads(period.value))
+const groups = computed(() => {
+  const ranked = [...(data.value?.items ?? [])].sort((a, b) => b.fairness7d - a.fairness7d)
+  return [
+    { label: '', rows: ranked.filter(row => row.tokens7d >= 5) },
+    { label: 'Small sample', rows: ranked.filter(row => row.tokens7d < 5) },
+  ].filter(group => group.rows.length)
+})
+const hasTrend = computed(() => data.value?.items.some(row => row.trend.length > 1))
 </script>
 
 <template>
-  <header class="flex flex-wrap items-end justify-between gap-4">
-    <div>
-      <h1 class="font-display text-4xl font-bold">Launchpad Fairness Score</h1>
-      <p class="mt-2 max-w-2xl text-muted">
-        How fair each launchpad was to ordinary buyers: half the score is the profit insiders did <em>not</em> take, 30% is retail wallets that are not underwater after 24h, 20% is tokens that survived.
-      </p>
-    </div>
-    <div class="flex border border-ink text-sm" role="group" aria-label="Time window">
-      <button v-for="w in ['7d', '30d'] as const" :key="w" type="button" class="px-3 py-1" :class="window === w ? 'bg-ink text-paper' : ''" :aria-pressed="window === w" @click="window = w">
-        {{ w === '7d' ? 'Last 7 days' : 'Last 30 days' }}
-      </button>
-    </div>
+  <header class="league-head">
+    <ReportNavigation />
+    <h1>Launchpad rankings</h1>
   </header>
-  <PageState :loading="loading" :error="error" :empty="rows.length === 0" empty-text="Scores appear after the first daily report.">
-    <div class="mt-8"><LaunchpadTable :rows="rows" /></div>
-    <Attribution compact />
-  </PageState>
+  <section class="league-sheet" aria-label="Launchpad rankings">
+    <div class="league-tools">
+      <LaunchpadPeriod />
+      <LaunchpadScoring />
+    </div>
+    <PageState :loading="loading" :error="error" :empty="!groups.length" empty-text="Scores appear after the first daily report.">
+      <table v-reveal class="league-table">
+        <thead><tr><th>Launchpad</th><th>Fairness <small>/ 100</small></th><th>Tokens</th><th class="wide">Insider share</th><th class="wide">Retail in loss</th><th v-if="hasTrend" class="wide">Trend</th></tr></thead>
+        <tbody v-for="group in groups" :key="group.label">
+          <tr v-if="group.label"><th :colspan="hasTrend ? 6 : 5" scope="rowgroup" class="sample">{{ group.label }} <small>&middot; fewer than 5 tokens</small></th></tr>
+          <tr v-for="row in group.rows" :key="row.id">
+            <th scope="row"><NuxtLink :to="{ path: `/launchpads/${row.id}`, query: { window: period } }">{{ row.name }}</NuxtLink>
+              <details class="league-mobile"><summary :aria-label="`Metrics for ${row.name}`"><IconChevronDown /></summary>
+                <span>Insider share {{ formatPct(row.insiderSharePct) }}</span>
+                <span>Retail in loss {{ formatPct(row.retailUnderwaterPct) }}</span>
+                <Sparkline v-if="row.trend.length > 1" :values="row.trend" :label="`${row.name} fairness trend`" />
+              </details>
+            </th>
+            <td><div class="league-score"><b>{{ row.fairness7d.toFixed(0) }}</b><meter min="0" max="100" :value="row.fairness7d" aria-label="Fairness score" /></div></td>
+            <td>{{ row.tokens7d }}</td><td class="wide">{{ formatPct(row.insiderSharePct) }}</td><td class="wide">{{ formatPct(row.retailUnderwaterPct) }}</td>
+            <td v-if="hasTrend" class="wide"><Sparkline :values="row.trend" :label="`${row.name} fairness trend`" /></td>
+          </tr>
+        </tbody>
+      </table>
+    </PageState>
+  </section>
 </template>

@@ -1,6 +1,6 @@
 # Deploying Splitbit
 
-Splitbit runs as **one Node process on one Linux VPS**. That process serves the site, the `/api/v1` routes and the share cards, and runs the data collector, all on a local SQLite file. Its configuration and its database live only on the server.
+Netlify serves the web assets. One Node process on the Linux VPS serves the dynamic HTML, API and collector. That process serves the site, the `/api/v1` routes and the share cards, and runs the data collector, all on a local SQLite file. Its configuration and its database live only on the server.
 
 ```
                       VPS
@@ -43,15 +43,16 @@ sudo install -d -o root -g splitbit -m 0750 /opt/splitbit/config
 | `MEMO_SECRET_KEY` | secret key of the dedicated Memo wallet (secret, never a personal wallet) |
 | `PUBLIC_URL` | the final public URL, e.g. `https://splitbit.xyz` |
 
-Only one process may hold `MEMO_SECRET_KEY`, so a report is never signed twice. Stop any other collector before starting this one.
+Only one process may hold the Memo key. Keep `MEMO_ENABLED=false` until the canonical site has been verified. Deploy the same build to both hosts. Set `SPLITBIT_API_ORIGIN` to the public HTTPS origin of the VPS without a trailing slash, run `node apps/app/scripts/netlify.mjs` after building, then publish only `apps/app/dist` to the Splitbit Netlify project. Never supply collector secrets to Netlify. Check that the public API, deep links, static assets and share metadata all work.
 
-`PUBLIC_URL` is part of each report's share links, and the report's hash is sealed on Solana. Until it is set, the collector refuses to commit a report whose links point to localhost (the `commitReports` log says so). Set it only to the final domain, then regenerate the uncommitted reports without any API calls:
+Use the canonical HTTPS origin without a trailing slash as `PUBLIC_URL`. Back up SQLite using its online backup API. With the VPS service environment loaded and Memo disabled, run these commands from the release's apps/app folder.
 
 ```bash
-cd /opt/splitbit/current
-sudo -u splitbit bash -c 'set -a; . /opt/splitbit/config/splitbit.env; set +a; npm run recheck -w @splitbit/app -- --reports-only'
-sudo systemctl restart splitbit
+node --import tsx scripts/publish-links.ts
+node --import tsx scripts/publish-links.ts --apply
 ```
+
+The second command updates only uncommitted local links and hashes inside one transaction. Check the public reports, then enable `MEMO_ENABLED=true` and restart the service. Each transaction checks the cluster, fee, balance and simulation before submission. Monitor commitReports and verify each hash on Solscan. Disable Memo before rolling back. Older releases may ignore the flag, so remove the signing key from their environment before starting them.
 
 ## 3. Release
 
@@ -176,7 +177,7 @@ sudo nginx -t && sudo systemctl reload nginx
 | `/api/v1/reports/latest` | `200` with the newest report |
 | `/api/v1/og/latest.png` | a PNG share card |
 | `/r/<date>` | page source contains `og:image` |
-| `/`, `/launchpads`, `/stand`, `/t/<mint>`, `/methodology` | pages load; "Powered by CoinGecko API" appears under each data set |
+| `/`, `/launchpads`, `/stand`, `/t/<mint>`, `/methodology` | pages load; "Powered by CoinGecko API" appears once in the footer |
 | `npm run health` (as `splitbit`, with the env file) | launches per hour, queue, job errors, Memo wallet balance, credits left |
 
 ## Optional: separate site and collector

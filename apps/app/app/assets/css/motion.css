@@ -1,0 +1,153 @@
+@property --sweep {
+  syntax: '<angle>';
+  initial-value: 360deg;
+  inherits: false;
+}
+
+.app-motion {
+  --ease: cubic-bezier(.22, 1, .36, 1);
+  --feedback: 160ms var(--ease);
+  --panel: 280ms var(--ease);
+  --popup: 200ms var(--ease);
+  --dialog: 260ms var(--ease);
+  --chart: 700ms var(--ease);
+}
+
+.app-motion :is(a, button, summary, input, textarea, tbody tr) {
+  transition: color var(--feedback), background-color var(--feedback), opacity var(--feedback),
+    box-shadow var(--feedback), border-color var(--feedback), scale 100ms var(--ease),
+    translate var(--feedback), text-decoration-color var(--feedback);
+}
+.app-motion :is(button, summary, a):focus-visible { outline: 2px solid #4888bf; outline-offset: 3px; }
+.app-motion :is(button, .home-menu summary):active { scale: .97; }
+.app-motion input:focus { box-shadow: 0 0 0 4px #417bab33; }
+.app-motion :is(summary svg, .archive a svg) { transition: transform var(--panel); }
+.app-motion .method-panel summary::after { transition: transform var(--panel); }
+.app-motion .stand-mobile[open] summary svg { transform: rotate(180deg); }
+@media (hover: hover) {
+  .app-motion :is(button:not(.role-split button), summary, a):hover { opacity: .82; }
+  .app-motion .archive a:hover svg { transform: translate(2px,-2px); }
+  .app-motion :is(.home-share > button, .archive-feature a, .stand-input button):hover {
+    translate: 0 -3px;
+    box-shadow: 0 6px 14px #243d591f;
+  }
+  .app-motion tbody tr:has(a):hover { background: #87b9df18; }
+}
+
+.detail-nav, .league-period { position: relative; isolation: isolate; }
+.home-top > nav { isolation: isolate; }
+.tab-indicator {
+  position: absolute;
+  inset: 0 auto auto 0;
+  z-index: -1;
+  pointer-events: none;
+  background: white;
+  border-radius: inherit;
+  box-shadow: 0 2px 6px #39596c17;
+  transition: width var(--panel), transform var(--panel), opacity var(--feedback);
+}
+.detail-nav .tab-indicator {
+  background: linear-gradient(currentColor,currentColor) bottom / 100% 2px no-repeat;
+  box-shadow: none;
+}
+.app-motion .detail-nav a { text-decoration: none; }
+.home-menu summary svg path { transform-origin: center; transition: transform var(--popup), opacity var(--popup); }
+.home-menu[open] summary path:nth-last-child(3) { transform: translateY(6px) rotate(45deg); transform-origin: 12px 6px; }
+.home-menu[open] summary path:nth-last-child(2) { opacity: 0; }
+.home-menu[open] summary path:last-child { transform: translateY(-6px) rotate(-45deg); transform-origin: 12px 18px; }
+
+.expand-panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows var(--panel), opacity var(--panel);
+}
+.expand-panel > div { min-height: 0; overflow: hidden; }
+.expand-panel[aria-hidden=false] { grid-template-rows: 1fr; opacity: 1; }
+@supports (interpolate-size: allow-keywords) {
+  .app-motion details:not(.home-menu)::details-content {
+    interpolate-size: allow-keywords;
+    height: 0;
+    overflow: clip;
+    opacity: 0;
+    transition: height var(--panel), opacity var(--panel), content-visibility var(--panel) allow-discrete;
+  }
+  .app-motion details:not(.home-menu)[open]::details-content {
+    height: auto;
+    opacity: 1;
+  }
+  .app-motion .stand-options details[open]::details-content {
+    overflow: visible;
+  }
+  .app-motion details:not(.home-menu):not([open])::details-content { pointer-events: none; }
+}
+.home-menu::details-content {
+  opacity: 0;
+  transition: opacity var(--popup), content-visibility var(--popup) allow-discrete;
+}
+.home-menu[open]::details-content { opacity: 1; }
+.home-menu nav, .wallet-enter-active, .wallet-leave-active {
+  transform-origin: top left;
+  transition: transform var(--popup), opacity var(--popup);
+}
+.home-menu:not([open]) nav, .wallet-enter-from, .wallet-leave-to {
+  opacity: 0;
+  transform: translateY(-6px) scale(.98);
+  pointer-events: none;
+}
+
+.app-motion dialog, .app-motion dialog::backdrop {
+  transition: opacity var(--dialog), transform var(--dialog), display var(--dialog) allow-discrete,
+    overlay var(--dialog) allow-discrete;
+}
+.app-motion dialog:not([open]), .app-motion dialog:not([open])::backdrop { opacity: 0; }
+.app-motion dialog:not([open]) { transform: var(--dialog-start); }
+.app-motion dialog { --dialog-start: scale(.97); }
+@media (max-width: 639px) {
+  .app-motion dialog { --dialog-start: translateY(32px); }
+}
+@starting-style {
+  .app-motion dialog[open], .app-motion dialog[open]::backdrop { opacity: 0; }
+  .app-motion dialog[open] { transform: var(--dialog-start); }
+}
+.app-motion dialog button.copied { background: #d8edda; color: #22472a; }
+
+@keyframes enter-content { from { opacity: 0; translate: 0 10px; } }
+@keyframes appear { from { opacity: 0; } }
+@keyframes fill-bar { from { transform: scaleX(0); } }
+@keyframes sweep { from { --sweep: 0deg; } }
+.app-motion :is(.revealed, h1, .archive-feature, .method-sheet, .stand-glass) {
+  animation: enter-content 380ms var(--ease) backwards;
+}
+.app-motion :is(.home-profit, .method-sheet, .stand-glass) { animation-delay: 60ms; }
+.app-motion :is(.role-split [role=status], .stand [role=status], .stand [role=alert], .league-table.revealed),
+.app-motion [data-tip]::after { animation: appear var(--feedback); }
+.home-ring { position: relative; }
+.home-ring::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--ring-fill);
+  mask: conic-gradient(from -90deg, black var(--sweep), transparent 0);
+}
+.home-ring > div { position: relative; }
+.home-ring.revealed::before { animation: sweep var(--chart); }
+.pnl-bars.revealed .pnl-fill, .league-table.revealed meter, .revealed .role-split [role=img] {
+  transform-origin: left;
+  animation: fill-bar var(--chart);
+}
+.pnl-bars.revealed .rounded-l { transform-origin: right; }
+
+@media (prefers-reduced-motion: reduce) {
+  .app-motion *, .app-motion *::before, .app-motion *::after, .app-motion dialog::backdrop {
+    transition: none !important;
+    animation: none !important;
+  }
+  .app-motion :is(button, .archive-feature a, .home-menu summary) {
+    translate: none !important;
+    scale: none !important;
+  }
+  .app-motion .archive a:hover svg { transform: none; }
+  .app-motion details::details-content { transition: none !important; }
+}

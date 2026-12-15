@@ -1,0 +1,81 @@
+.edition > * { max-width: 1440px; margin-inline: auto; }
+.edition article > header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(284px, 26%);
+  gap: 16px 6%;
+  align-items: end;
+  margin-bottom: 0;
+  padding: 24px clamp(24px, 3vw, 44px) 36px;
+  background-image: linear-gradient(100deg, #dcecf9ed, #dcecf97a 46%, transparent 70%),
+    url('/splitbit-prism.webp');
+  background-position: center, 55% 47%;
+}
+.edition .home-top { grid-column: 1 / -1; align-self: start; }
+.edition .home-share { top: 24px; right: clamp(24px, 3vw, 44px); }
+.edition-title { margin-top: 38px; }
+.edition-title a, .edition-status > a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #ffffff9c;
+  border-radius: 24px;
+  padding: 8px 14px;
+  font-size: 14px;
+}
+.edition-title svg { width: 17px; height: 17px; }
+.edition-title h1 {
+  font-size: clamp(32px, 3.15vw, 48px);
+  letter-spacing: -.05em;
+  line-height: 1.09;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  margin-top: 18px;
+}
+.edition .home-profit {
+  position: static;
+  grid-area: 2 / 2;
+  padding: 20px;
+  border-radius: 22px;
+  background: #f3faffdb;
+}
+@supports (backdrop-filter: blur(16px)) {
+  .edition .home-profit { background: #f3faffad; }
+}
+.edition-dates {
+  display: grid;
+  gap: 6px;
+  border-bottom: 1px solid #27496829;
+  padding-bottom: 14px;
+  margin-bottom: 12px;
+}
+.edition-dates span { display: flex; justify-content: space-between; gap: 8px; }
+.edition-dates time { color: var(--color-ink); font-weight: 500; }
+.edition .home-warning { grid-column: 1 / -1; margin: 0; }
+.edition-status { background: #cce1f3; border-radius: 28px; padding: 24px; }
+.edition article { grid-template-columns: minmax(0, 2fr) minmax(310px, 1fr); }
+.edition .home-ranking { overflow-wrap: anywhere; }
+.edition #profit-table table { min-width: 480px; }
+.edition [aria-labelledby="lps"]:last-of-type,
+.edition [aria-labelledby="lopsided"]:not([aria-labelledby="lps"] + section) {
+  grid-column: 1 / -1;
+}
+@media (max-width: 960px) {
+  .edition article { display: flex; flex-direction: column; }
+  .edition .home-metrics { align-self: stretch; }
+}
+@media (max-width: 760px) {
+  .edition article > header {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 16px;
+    gap: 20px;
+    background-image: linear-gradient(#daebfa88, #daebfab3 40%, transparent 82%),
+      url('/splitbit-prism.webp');
+    background-position: center, 63% center;
+  }
+  .edition .home-share { top: 16px; right: 16px; }
+  .edition-title { margin-top: 8px; }
+  .edition-title h1 { font-size: clamp(26px, 6.8vw, 34px); }
+  .edition .home-profit { grid-area: auto; min-width: 0; padding: 16px; }
+  .edition-dates span { flex-wrap: wrap; }
+  .edition-status { padding: 16px; }
+}

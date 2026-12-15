@@ -1,42 +1,58 @@
 <script setup lang="ts">
-import { api } from '../utils/client.ts'
-import PageState from '../components/PageState.vue'
-import { ROLE_LABEL } from '../utils/format.ts'
-import { useApi } from '../composables/useApi.ts'
+import type { Methodology } from '@splitbit/shared'
+import { IconCode, IconCrosshair, IconChartBar, IconWallet } from '@tabler/icons-vue'
+import { formatDate, ROLE_LABEL } from '../utils/format'
 
-const { data, error, loading } = useApi(() => api.methodology())
+defineProps<{ methodology: Methodology }>()
+const roleIcons = { developer: IconCode, sniper: IconCrosshair, smart_money: IconChartBar, retail: IconWallet }
+const parameterLabels: Record<string, string> = {
+  cohortSampleSize: 'Launches per sample',
+  minReserveUsd: 'Minimum pool reserve (USD)',
+  sniperWindowSec: 'Early buy window (seconds)',
+  measurementHorizon: 'Measurement period',
+  smartMoneyMinWins: 'Minimum qualifying wins',
+  smartMoneyMinWinUsd: 'Minimum profit per win (USD)',
+  dustUsd: 'Minimum wallet stake (USD)',
+  smartMoneyWindowDays: 'Win lookback (days)',
+}
 </script>
 
 <template>
-  <PageState :loading="loading" :error="error">
-    <article v-if="data" class="space-y-6">
-      <h1 class="font-display text-3xl">Methodology v{{ data.version }}</h1>
-      <section>
-        <h2 class="font-display text-xl">Roles</h2>
-        <dl class="mt-2 space-y-2">
-          <div v-for="r in data.roles" :key="r.role"><dt class="font-semibold">{{ ROLE_LABEL[r.role] }}</dt><dd class="text-muted">{{ r.definition }}</dd></div>
+  <div class="method-grid">
+    <section v-reveal class="method-panel">
+      <h2>Wallet groups</h2>
+      <details v-for="group in methodology.roles" :key="group.role">
+        <summary><span class="method-icon" :class="group.role"><component :is="roleIcons[group.role]" aria-hidden="true" /></span>{{ ROLE_LABEL[group.role] }}</summary>
+        <p>{{ group.definition }}</p>
+      </details>
+    </section>
+    <section v-reveal class="method-panel method-metrics">
+      <h2>How the numbers work</h2>
+      <details v-for="metric in methodology.formulas" :key="metric.name">
+        <summary>{{ metric.name }}</summary>
+        <p>{{ metric.formula }}</p>
+      </details>
+    </section>
+    <section v-reveal class="method-panel method-notes" aria-label="Methodology details">
+      <details>
+        <summary>Measurement settings</summary>
+        <dl>
+          <div v-for="(value, key) in methodology.parameters" :key="key">
+            <dt>{{ parameterLabels[key] ?? key }}</dt><dd>{{ value }}</dd>
+          </div>
         </dl>
-      </section>
-      <section>
-        <h2 class="font-display text-xl">Formulas</h2>
-        <dl class="mt-2 space-y-2">
-          <div v-for="f in data.formulas" :key="f.name"><dt class="font-semibold">{{ f.name }}</dt><dd class="font-mono text-sm">{{ f.formula }}</dd></div>
-        </dl>
-      </section>
-      <section>
-        <h2 class="font-display text-xl">Parameters</h2>
-        <ul class="mt-2 font-mono text-sm"><li v-for="(v, k) in data.parameters" :key="k">{{ k }} = {{ v }}</li></ul>
-      </section>
-      <section>
-        <h2 class="font-display text-xl">Limitations</h2>
-        <ul class="mt-2 list-disc space-y-1 pl-5 text-muted"><li v-for="(l, n) in data.limitations" :key="n">{{ l }}</li></ul>
-      </section>
-      <section v-if="data.changes?.length">
-        <h2 class="font-display text-xl">Changes</h2>
-        <ul class="mt-2 space-y-1 text-muted">
-          <li v-for="c in data.changes" :key="c.version"><span class="font-medium text-ink">v{{ c.version }} · {{ c.date }}:</span> {{ c.summary }}</li>
-        </ul>
-      </section>
-    </article>
-  </PageState>
+      </details>
+      <details>
+        <summary><span>Data limits<small>CoinGecko shows top traders and holders, so larger wallets appear more often.</small></span></summary>
+        <ul><li v-for="limit in methodology.limitations" :key="limit">{{ limit }}</li></ul>
+      </details>
+      <details v-if="methodology.changes?.length">
+        <summary>Version history</summary>
+        <div v-for="change in methodology.changes" :key="change.version">
+          <h3>v{{ change.version }} · {{ formatDate(change.date) }}</h3>
+          <p>{{ change.summary }}</p>
+        </div>
+      </details>
+    </section>
+  </div>
 </template>

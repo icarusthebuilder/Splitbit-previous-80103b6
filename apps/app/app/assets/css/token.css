@@ -1,0 +1,91 @@
+.token article {
+  max-width: 1440px;
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+}
+.token article > header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 32px;
+  margin: 0;
+  padding: 24px clamp(24px, 3vw, 44px) 32px;
+  background-image: linear-gradient(100deg, #d9ebfad9, transparent 65%), url('/splitbit-prism.webp');
+}
+.token .home-top { grid-column: 1/-1; align-self: start; }
+.token-title { overflow-wrap: anywhere; font-size: 14px; }
+.token-title > a, .token-links > *, .token-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  background: #ffffffab;
+  border-radius: 24px;
+  padding: 0 13px;
+  cursor: pointer;
+}
+.token-title svg, .token-toggle svg { width: 17px; height: 17px; }
+.token-title h1 {
+  font-size: clamp(44px, 5vw, 76px);
+  line-height: 1.06;
+  letter-spacing: -.055em;
+  margin: 16px 0 8px;
+}
+.token-title p a { margin-right: 12px; text-decoration: underline; }
+.token-links { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 18px; font-size: 13px; }
+.token-links button { min-width: 122px; }
+.token-title > a:hover, .token-links > :hover { background: white; }
+.token .home-profit {
+  position: static;
+  padding: 22px 26px;
+  border-radius: 24px;
+  gap: 8px;
+  min-width: 0;
+}
+.token .home-profit strong, .token .home-profit .count-value {
+  font-size: clamp(44px, 4vw, 60px);
+  line-height: 1.1;
+  color: var(--color-ink);
+}
+.token .home-split { padding-right: 0; gap: 6%; }
+.token .home-ring { width: min(42%, 210px); }
+.token article section > p { color: var(--color-muted); font-size: 13px; margin: 5px 0 18px; }
+.token .pnl-bars { margin-top: 30px; }
+.token .pnl-bars li, .token .pnl-bars + p {
+  grid-template-columns: 8.5rem minmax(0, 1fr) 5rem;
+  gap: 8px;
+}
+.token .pnl-bars li { margin-bottom: 20px; }
+.token .pnl-bars li > span:first-child span:first-child { border-radius: 50%; flex-shrink: 0; }
+.token-wide, .token article > :is(div, p) { grid-column: 1/-1; }
+#token-wallets th { font-weight: 500; }
+#token-wallets thead { color: var(--color-muted); }
+#token-wallets i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }
+#token-wallets tbody tr:hover { background: #f4f8fc; }
+#token-wallets details { display: none; }
+.token-toggle { display: flex; background: #edf3f8; margin: 18px auto 0; font-size: 14px; }
+.token-toggle[aria-expanded=true] svg { transform: rotate(180deg); }
+.token footer li { flex-wrap: wrap; overflow-wrap: anywhere; font-size: 12px; }
+.token footer time { color: var(--color-muted); }
+@media (max-width: 1040px) {
+  .token article { display: flex; flex-direction: column; }
+  .token .home-split { justify-content: center; gap: 20px; }
+}
+@media (max-width: 700px) {
+  .token article > header { grid-template-columns: 1fr; padding: 17px; gap: 24px; }
+  .token .home-profit { justify-self: start; padding: 16px 20px; }
+  .token-links > * { font-size: 12px; padding: 0 8px; gap: 3px; }
+  .token-links button { min-width: 0; }
+  #token-wallets :is(td,th):is(:nth-child(2), :nth-child(3)) { display: none; }
+  #token-wallets details { display: block; border: none; margin: 0; font-weight: 400; }
+  #token-wallets summary { width: fit-content; font-size: 13px; color: var(--color-muted); }
+  #token-wallets td { vertical-align: top; white-space: nowrap; }
+  .token .pnl-bars li { grid-template-columns: 1fr auto; }
+  .token .pnl-bars li > span:nth-child(2) { grid-area: 2/1/3/3; }
+  .token .pnl-bars + p { grid-template-columns: 0 1fr 0; gap: 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .token-toggle svg, .token-links > *, .token-title > a { transition: transform .22s, background .22s; }
+  #token-wallets tbody tr:nth-child(n+11) { animation: token-row-in .28s ease-out; }
+  @keyframes token-row-in { from { opacity: 0; transform: translateY(-4px); } }
+}

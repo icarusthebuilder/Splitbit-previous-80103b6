@@ -117,6 +117,12 @@ export interface LaunchpadHistory {
 // ---- Tokens ----
 
 export interface TokenBreakdown {
+  summary?: {
+    profitUsd: number | null
+    insiderSharePct: number | null
+    wallets: number
+    roles: RoleShare[]
+  }
   mint: string
   symbol: string | null
   launchpad: string | null
@@ -183,4 +189,13 @@ export interface Methodology {
   limitations: string[]
   /** Every methodology change, newest first. */
   changes: { version: number; date: string; summary: string }[]
+}
+
+export function tokenWeightedMean<T extends { tokens: number }>(
+  days: readonly T[],
+  metric: (day: T) => number,
+): number {
+  const tokens = days.reduce((total, day) => total + day.tokens, 0)
+  if (!tokens) return 0
+  return days.reduce((total, day) => total + metric(day) * day.tokens, 0) / tokens
 }

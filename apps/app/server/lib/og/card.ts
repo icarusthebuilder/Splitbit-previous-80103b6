@@ -20,12 +20,12 @@ const loadFonts = () =>
   ])
 
 // Same validated palette as the web app (light mode).
-const C = { paper: '#f5f1e8', ink: '#141414', muted: '#5f5f5f', rule: '#d9d3c5' }
+const C = { paper: '#f4f6f8', ink: '#202c39', muted: '#53606d', rule: '#e1e7eb' }
 const ROLE: Record<Role, { label: string; color: string }> = {
-  developer: { label: 'Developers', color: '#6a4ce2' },
-  sniper: { label: 'Snipers', color: '#ec4647' },
-  smart_money: { label: 'Smart money', color: '#257de0' },
-  retail: { label: 'Retail', color: '#008a17' },
+  developer: { label: 'Developers', color: '#f6d55d' },
+  sniper: { label: 'Snipers', color: '#f79090' },
+  smart_money: { label: 'Smart money', color: '#accdea' },
+  retail: { label: 'Retail', color: '#9dda8f' },
 }
 const ORDER: Role[] = ['developer', 'sniper', 'smart_money', 'retail']
 
@@ -61,7 +61,7 @@ export function cardTree(report: Report, siteHost: string): Node {
             borderBottomRightRadius: i === visible.length - 1 ? 6 : 0,
             alignItems: 'center',
             justifyContent: 'center',
-            color: '#ffffff',
+            color: '#202c39',
             fontSize: 26,
             fontWeight: 700,
           },

@@ -1,17 +1,17 @@
 <script setup lang="ts">
-import Attribution from '../components/Attribution.vue'
+import { IconArrowLeft, IconShare2, IconChevronDown, IconUsers, IconWallet, IconActivity } from '@tabler/icons-vue'
+import ReportNavigation from '../components/ReportNavigation.vue'
+import HomeProfitSplit from '../components/HomeProfitSplit.vue'
 import { computed } from 'vue'
 import { api, BASE } from '../utils/client.ts'
 import LaunchpadTable from '../components/LaunchpadTable.vue'
 import PageState from '../components/PageState.vue'
-import RoleSplit from '../components/RoleSplit.vue'
 import ShareDialog from '../components/ShareDialog.vue'
-import StatTile from '../components/StatTile.vue'
 import { formatDate, formatPct, formatUsd, launchpadName } from '../utils/format.ts'
 import { useApi } from '../composables/useApi.ts'
 
 /** `/` shows the latest report, `/r/:date` an archived one. */
-const props = defineProps<{ date?: string }>()
+const props = defineProps<{ date?: string; home?: boolean }>()
 const { data: report, error, loading } = useApi(() => api.report(props.date))
 
 const share = (role: string) => report.value?.roles.find((r) => r.role === role)?.profitSharePct ?? 0
@@ -21,19 +21,41 @@ const spread = computed(() => report.value?.concentration)
 // Share panel: the post text is built from the report itself.
 const origin = typeof window === 'undefined' ? '' : window.location.origin
 const shareText = computed(() => (report.value ? `Who got paid on Solana launches (${formatDate(report.value.cohortDate)})?\n\n${report.value.headline}` : ''))
-const KIND = { change: 'Change', launchpad: 'Launchpads', lesson: 'Lesson' } as const
+const leadInsight = computed(() => report.value?.insights.find(insight => insight.kind === 'change') ?? report.value?.insights[0])
+const moreInsights = computed(() => report.value?.insights.filter(insight => insight !== leadInsight.value) ?? [])
 </script>
 
 <template>
-  <PageState :loading="loading" :error="error">
+  <div v-if="!home && (loading || error)" class="edition-status">
+    <ReportNavigation archive-detail />
+    <PageState :loading="loading" :error="error" />
+    <NuxtLink to="/reports">Back to Archive</NuxtLink>
+  </div>
+  <PageState v-else :loading="loading" :error="error">
     <article v-if="report" class="space-y-12">
       <header>
-        <p class="text-sm uppercase tracking-widest text-muted">Solana launches of {{ formatDate(report.cohortDate) }} · measured 24h later</p>
-        <h1 class="mt-3 max-w-4xl font-display text-4xl font-bold leading-tight md:text-5xl">{{ report.headline }}</h1>
-        <p v-if="report.coverage.insufficient" class="mt-4 border-l-4 border-role-sniper bg-card px-3 py-2 text-sm">
-          Small sample: only {{ report.coverage.measured }} measured tokens. Treat these numbers as early signals.
+        <ReportNavigation :archive-detail="!home" />
+        <div v-if="home" class="home-title">
+          <p>{{ formatDate(report.cohortDate) }} &middot; First 24 hours</p>
+          <h1>Solana launch report</h1>
+        </div>
+        <div v-else class="edition-title">
+          <NuxtLink to="/reports"><IconArrowLeft aria-hidden="true" /> Archive</NuxtLink>
+          <h1>{{ report.headline }}</h1>
+        </div>
+        <p v-if="report.coverage.insufficient" class="home-warning">
+          Small sample &middot; {{ report.coverage.measured }} tokens measured
         </p>
-        <div class="mt-6">
+        <div v-reveal class="home-profit">
+          <div v-if="!home" class="edition-dates">
+            <span>Published <time :datetime="report.date">{{ formatDate(report.date) }}</time></span>
+            <span>Solana launches <time :datetime="report.cohortDate">{{ formatDate(report.cohortDate) }}</time></span>
+          </div>
+          <span>Profit cashed out</span>
+          <strong><CountValue :value="report.totals.profitUsd" :format="formatUsd" /></strong>
+          <small>Wallets in the red lost {{ formatUsd(report.totals.lossUsd) }}</small>
+        </div>
+        <div class="home-share">
           <ShareDialog
             label="Share report"
             title="Share this report"
@@ -43,66 +65,57 @@ const KIND = { change: 'Change', launchpad: 'Launchpads', lesson: 'Lesson' } as 
             :card-alt="`Share card: ${report.headline}`"
             :thread="report.thread"
             :embed-date="report.date"
-          />
+            :launchpad-count="report.launchpads.length"
+          ><template #trigger><IconShare2 aria-hidden="true" /></template></ShareDialog>
         </div>
       </header>
 
-      <section aria-labelledby="who">
-        <h2 id="who" class="font-display text-2xl">Who got the profit</h2>
-        <p class="mb-4 text-sm text-muted">Share of the profit cashed out (positive realized PnL) by {{ report.coverage.walletsObserved.toLocaleString('en-US') }} observed wallets. Paper gains are not counted as paid.</p>
-        <RoleSplit :roles="report.roles" />
-        <p v-if="spread?.topTokens.length" class="mt-4 max-w-3xl text-sm leading-relaxed">
-          <span class="font-semibold">Concentrated:</span>{{ ' ' }}
-          <template v-for="(t, n) in spread.topTokens" :key="t.mint">
-            <RouterLink :to="`/t/${t.mint}`" class="underline decoration-rule underline-offset-4 hover:decoration-ink">{{ t.symbol }}</RouterLink>
-            made {{ formatPct(t.profitSharePct) }} (insiders {{ formatPct(t.insiderSharePct) }}){{ n < spread.topTokens.length - 1 ? ', ' : '. ' }}
-          </template>
-          In the typical launch (median of {{ spread.launchesWithProfit }} with ${{ spread.minProfitUsd }}+ cashed out), insiders took
-          <span class="font-semibold">{{ formatPct(spread.medianInsiderSharePct) }}</span>.
-        </p>
-        <Attribution compact />
+      <section v-reveal aria-labelledby="who">
+        <h2 id="who" class="font-display text-2xl">Who cashed out?</h2>
+        <HomeProfitSplit :show-loss-rate="!home" :roles="report.roles" :wallets="report.coverage.walletsObserved" />
+        <details v-if="spread?.topTokens.length" class="home-detail">
+          <summary>Profit by token <IconChevronDown /></summary>
+          <ul><li v-for="token in spread.topTokens" :key="token.mint">
+            <RouterLink :to="`/t/${token.mint}`">{{ token.symbol }}</RouterLink>
+            <span>{{ formatPct(token.profitSharePct) }} of profit &middot; insiders took {{ formatPct(token.insiderSharePct) }}</span>
+          </li></ul>
+          <p>Median insider share: {{ formatPct(spread.medianInsiderSharePct) }} across {{ spread.launchesWithProfit }} launches with at least {{ formatUsd(spread.minProfitUsd) }} in realized profit.</p>
+        </details>
       </section>
 
-      <section class="grid gap-6 sm:grid-cols-2 lg:grid-cols-4" aria-label="Key numbers">
-        <StatTile label="Insiders' share" :value="formatPct(insiders)" :note="spread ? `developers + snipers · typical launch ${formatPct(spread.medianInsiderSharePct)}` : 'developers + snipers'" />
-        <StatTile label="Retail underwater" :value="formatPct(retail?.underwater24hPct ?? 0)" :note="`of ${retail?.wallets ?? 0} retail wallets, after 24h`" />
-        <StatTile label="Survived 24h" :value="formatPct(report.totals.survival24hPct)" :note="`of ${report.coverage.measured} sampled launches`" />
-        <StatTile label="Cashed out / lost" :value="formatUsd(report.totals.profitUsd)" :note="`profit cashed out · ${formatUsd(report.totals.lossUsd)} down for wallets in the red`" />
+      <section v-reveal class="home-metrics" aria-label="Key metrics">
+        <div><IconUsers /><span>Insider profit share</span><strong><CountValue :value="insiders" :format="formatPct" /></strong></div>
+        <div><IconWallet /><span>Retail wallets in loss</span><strong><CountValue :value="retail?.underwater24hPct ?? 0" :format="formatPct" /></strong></div>
+        <div><IconActivity /><span>24h survival</span><strong><CountValue :value="report.totals.survival24hPct" :format="formatPct" /></strong></div>
+        <details class="home-detail"><summary>Metric details <IconChevronDown /></summary>
+          <p>Insiders include developers and snipers. Losses cover {{ retail?.wallets ?? 0 }} retail wallets. Survival is measured across {{ report.coverage.measured }} launches after 24 hours.</p>
+        </details>
       </section>
-
-      <section v-if="report.insights.length" aria-labelledby="meaning" class="border-y border-rule py-6">
-        <h2 id="meaning" class="font-display text-2xl">What this means</h2>
-        <ul class="mt-4 space-y-3">
-          <li v-for="(i, n) in report.insights" :key="n" class="grid gap-1 sm:grid-cols-[7rem_1fr]">
-            <span class="text-xs uppercase tracking-widest text-muted sm:pt-1">{{ KIND[i.kind] }}</span>
-            <span class="text-lg leading-snug">{{ i.text }}</span>
-          </li>
-        </ul>
+      <section v-reveal v-if="leadInsight" class="home-insights">
+        <details class="home-detail"><summary>Insights <IconChevronDown /></summary>
+          <p>{{ leadInsight.text }}</p><p v-for="insight in moreInsights" :key="insight.text">{{ insight.text }}</p>
+        </details>
       </section>
-
-      <section v-if="report.launchpads.length" aria-labelledby="lps">
+      <section v-reveal v-if="report.launchpads.length" aria-labelledby="lps">
         <div class="flex items-baseline justify-between">
-          <h2 id="lps" class="font-display text-2xl">Launchpads, this cohort</h2>
+          <h2 id="lps" class="font-display text-2xl">Launchpads</h2>
           <RouterLink to="/launchpads" class="text-sm underline">7-day league →</RouterLink>
         </div>
         <div class="mt-4"><LaunchpadTable :rows="report.launchpads" :min-tokens="5" /></div>
-        <Attribution compact />
       </section>
 
-      <section v-if="report.topTokens.length" aria-labelledby="lopsided">
-        <h2 id="lopsided" class="font-display text-2xl">Most lopsided launches</h2>
+      <section v-reveal v-if="report.topTokens.length" aria-labelledby="lopsided">
+        <h2 id="lopsided" class="font-display text-2xl">Highest insider share</h2>
         <p class="text-sm text-muted">Tokens with $1k+ of profit cashed out where insiders took the most.</p>
-        <ol class="mt-4 divide-y divide-rule">
-          <li v-for="(t, n) in report.topTokens" :key="t.mint" class="flex flex-wrap items-baseline gap-x-4 gap-y-1 py-2.5">
-            <span class="w-5 font-mono text-muted">{{ n + 1 }}</span>
-            <RouterLink :to="`/t/${t.mint}`" class="font-semibold underline decoration-rule underline-offset-4 hover:decoration-ink">{{ t.symbol }}</RouterLink>
-            <span class="text-sm text-muted">{{ launchpadName(t.launchpad) }}</span>
-            <span class="basis-full pl-9 font-mono text-sm sm:ml-auto sm:basis-auto sm:pl-0">insiders {{ formatPct(t.insiderSharePct) }} · retail underwater {{ formatPct(t.retailUnderwaterPct) }}</span>
-          </li>
-        </ol>
+        <table class="home-ranking"><caption class="sr-only">Highest insider share by token</caption>
+          <thead><tr><th>Token</th><th>Insider share</th><th>Retail in loss</th></tr></thead>
+          <tbody><tr v-for="token in report.topTokens" :key="token.mint"><td><RouterLink :to="`/t/${token.mint}`">{{ token.symbol }}</RouterLink><small>{{ launchpadName(token.launchpad) }}</small></td><td>{{ formatPct(token.insiderSharePct) }}</td><td>{{ formatPct(token.retailUnderwaterPct) }}</td></tr></tbody>
+        </table>
       </section>
 
       <footer class="space-y-1 text-xs text-muted">
+        <details class="home-detail">
+          <summary>Report details <IconChevronDown /></summary>
         <p>
           {{ report.coverage.launchesSeen.toLocaleString('en-US') }} launches seen · {{ report.coverage.sampled }} sampled · {{ report.coverage.measured }} measured at 24h ·
           methodology v{{ report.methodologyVersion }} · <RouterLink to="/methodology" class="underline">how this is measured</RouterLink>
@@ -116,6 +129,7 @@ const KIND = { change: 'Change', launchpad: 'Launchpads', lesson: 'Lesson' } as 
             </a>
           </template>
         </p>
+        </details>
       </footer>
     </article>
   </PageState>

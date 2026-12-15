@@ -1,0 +1,103 @@
+.launchpad article {
+  max-width: 1440px;
+  grid-template-columns: minmax(0, 1.85fr) minmax(338px, 1fr);
+}
+.launchpad article > header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 32px;
+  align-items: end;
+  margin: 0;
+  padding: 24px clamp(24px, 3vw, 44px) 32px;
+  background-image: linear-gradient(100deg, #d9ebfac9, transparent 60%), url('/splitbit-prism.webp');
+  background-position: center, center 50%;
+}
+.launchpad .home-top { grid-column: 1 / -1; align-self: start; }
+.pad-title a {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  background: #ffffffa6;
+  border-radius: 24px;
+  padding: 8px 14px;
+  font-size: 14px;
+}
+.pad-title svg { width: 17px; height: 17px; }
+.pad-title h1 {
+  font-size: clamp(44px, 5vw, 76px);
+  letter-spacing: -.065em;
+  line-height: 1.08;
+  margin: 20px 0 10px;
+  overflow-wrap: anywhere;
+}
+.pad-title p { font-size: 15px; }
+.launchpad .home-profit {
+  position: static;
+  width: 276px;
+  padding: 20px 24px;
+  border-radius: 24px;
+}
+.launchpad .league-period { justify-content: space-between; margin-bottom: 14px; }
+.launchpad .league-period button { flex: 1; }
+.launchpad .home-profit strong { line-height: 1.1; }
+.launchpad .home-profit .count-value { font-size: 56px; color: var(--color-ink); }
+.launchpad .home-profit small { letter-spacing: 0; font-size: 18px; }
+.launchpad .home-profit meter { margin-top: 5px; height: 18px; }
+.launchpad .league-scoring { margin-top: 8px; }
+.launchpad .league-scoring summary { justify-content: space-between; }
+.pad-trend p { color: var(--color-muted); font-size: 13px; margin: 8px 0 20px; }
+.pad-trend strong { font-size: 24px; font-weight: 500; margin-right: 8px; color: var(--color-ink); }
+.pad-plot {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 12px;
+  color: var(--color-muted);
+  font-size: 12px;
+}
+.pad-axis, .pad-dates { display: flex; justify-content: space-between; }
+.pad-axis { flex-direction: column; text-align: right; line-height: 1; margin-block: -6px; }
+.pad-dates { grid-column: 2; }
+.pad-bars {
+  display: grid;
+  height: 150px;
+  background: linear-gradient(var(--color-rule) 1px, transparent 1px) 0 0 / 100% 50%;
+  border-bottom: 1px solid var(--color-rule);
+}
+.pad-bars button {
+  min-width: 0;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  cursor: pointer;
+}
+.pad-bars i {
+  width: min(64%, 48px);
+  min-height: 2px;
+  background: #accdea;
+  border-radius: 10px 10px 2px 2px;
+  transform-origin: bottom;
+  transition: background-color var(--feedback);
+}
+.pad-bars [aria-pressed=true] i { background: #3879a9; }
+.pad-trend.revealed i { animation: pad-rise var(--chart); }
+@keyframes pad-rise { from { transform: scaleY(0); } }
+.launchpad article > :is(.pad-history, .py-12) { grid-column: 1 / -1; }
+.pad-history .home-detail { border: 0; margin: 0; }
+.pad-history .home-detail > summary { font-size: 20px; padding: 0; letter-spacing: -.035em; }
+.pad-history .league-mobile summary { width: 40px; }
+@media (max-width: 880px) {
+  .launchpad article { display: flex; flex-direction: column; }
+}
+@media (max-width: 680px) {
+  .launchpad article > header {
+    grid-template-columns: 1fr;
+    padding: 16px;
+    gap: 22px;
+    background-position: center, 64% center;
+  }
+  .launchpad .home-profit { width: 100%; min-width: 0; padding: 16px; }
+  .launchpad .home-profit .count-value { font-size: 44px; }
+  .pad-title h1 { font-size: 38px; margin: 12px 0 6px; }
+  .pad-trend p { min-height: 50px; margin-bottom: 10px; }
+  .pad-history .league-table { font-size: 13px; }
+}

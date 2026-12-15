@@ -178,7 +178,7 @@ describe('Memo commit', () => {
     const none = await testDeps(null)
     expect(await commitPendingReports(none)).toEqual({ skipped: 'no MEMO_SECRET_KEY' })
 
-    const deps = await testDeps(null, { MEMO_SECRET_KEY: 'test-secret' })
+    const deps = await testDeps(null, { JOBS_ENABLED: 'true', COINGECKO_API_KEY: 'test', MEMO_ENABLED: 'true', MEMO_SECRET_KEY: 'test-secret' })
     const { db, t } = deps.database
     await db.insert(t.reports).values({ date: '2026-12-09', cohortDate: '2026-12-07', tokens: 1, headline: 'h', json: JSON.stringify({ commit: { hash: 'abc', tx: null } }), hash: 'abc', generatedAt: 'x' })
     const memos: string[] = []
@@ -203,7 +203,7 @@ describe('Memo commit', () => {
   it('adds a priority fee and records the cluster on mainnet only', async () => {
     const { commitPendingReports, memoPriority } = await import('../server/lib/jobs/report.ts')
     expect(memoPriority({ SOLANA_CLUSTER: 'devnet' })).toBe(0)
-    const deps = await testDeps(null, { MEMO_SECRET_KEY: 'test-secret', SOLANA_CLUSTER: 'mainnet' })
+    const deps = await testDeps(null, { JOBS_ENABLED: 'true', COINGECKO_API_KEY: 'test', MEMO_ENABLED: 'true', MEMO_SECRET_KEY: 'test-secret', SOLANA_CLUSTER: 'mainnet' })
     const { db, t } = deps.database
     await db.insert(t.reports).values({ date: '2026-12-09', cohortDate: '2026-12-07', tokens: 1, headline: 'h', json: '{}', hash: 'abc', generatedAt: 'x' })
     const seen: { rpcUrl: string; priorityMicroLamports?: number }[] = []
@@ -222,7 +222,7 @@ describe('Memo commit', () => {
     expect(hasLocalLinks('"https://localhost.example.com/r/x"')).toBe(false)
     expect(hasLocalLinks('"https://splitbit.example/r/2026-12-08"')).toBe(false)
 
-    const deps = await testDeps(null, { MEMO_SECRET_KEY: 'test-secret' })
+    const deps = await testDeps(null, { JOBS_ENABLED: 'true', COINGECKO_API_KEY: 'test', MEMO_ENABLED: 'true', MEMO_SECRET_KEY: 'test-secret' })
     const { db, t } = deps.database
     const json = (url: string) => JSON.stringify({ thread: [`Full report: ${url}/r/2026-12-08`], commit: { hash: 'h', tx: null } })
     await db.insert(t.reports).values({ date: '2026-12-08', cohortDate: '2026-12-06', tokens: 1, headline: 'h', json: json('http://localhost:5173'), hash: 'h', generatedAt: 'x' })

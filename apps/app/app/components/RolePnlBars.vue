@@ -10,13 +10,13 @@ const max = computed(() => Math.max(1, ...rows.value.map((r) => Math.abs(r.pnlUs
 </script>
 
 <template>
-  <ul class="space-y-3">
+  <ul v-reveal class="pnl-bars space-y-3">
     <li v-for="r in rows" :key="r.role" class="grid grid-cols-[8rem_1fr_6rem] items-center gap-3 text-sm" :title="`${ROLE_LABEL[r.role]}: ${formatSignedUsd(r.pnlUsd)} across ${r.wallets} wallets`">
       <span class="flex items-center gap-1.5"><span class="inline-block size-3 rounded-sm" :class="ROLE_BG[r.role]" />{{ ROLE_LABEL[r.role] }} <span class="text-muted">({{ r.wallets }})</span></span>
       <span class="relative h-5">
         <span class="absolute inset-y-0 left-1/2 w-px bg-ink" />
         <span
-          class="absolute inset-y-0.5"
+          class="pnl-fill absolute inset-y-0.5"
           :class="[ROLE_BG[r.role], r.pnlUsd >= 0 ? 'left-1/2 rounded-r' : 'right-1/2 rounded-l']"
           :style="{ width: `${(Math.abs(r.pnlUsd) / max) * 50}%` }"
         />

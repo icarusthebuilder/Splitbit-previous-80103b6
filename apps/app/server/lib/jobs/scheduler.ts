@@ -12,13 +12,15 @@ export async function runJob(deps: Deps, job: Job): Promise<void> {
   const [row] = await db.insert(t.jobRuns).values({ job: job.name, startedAt }).returning({ id: t.jobRuns.id })
   try {
     const stats = await job.run(deps)
+    const partial = Boolean(stats.waiting || stats.failed ||
+      (job.name === 'earlyTrades' && Number(stats.captured) < Number(stats.due)))
     await db
       .update(t.jobRuns)
-      .set({ finishedAt: new Date().toISOString(), ok: true, statsJson: JSON.stringify(stats) })
+      .set({ finishedAt: new Date().toISOString(), ok: !partial, error: partial ? 'Incomplete run' : null, statsJson: JSON.stringify(stats) })
       .where(eq(t.jobRuns.id, row!.id))
-    log('job_done', { job: job.name, ...stats })
+    log(partial ? 'job_partial' : 'job_done', { job: job.name, ...stats })
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error)
+    const message = 'Job failed'
     await db
       .update(t.jobRuns)
       .set({ finishedAt: new Date().toISOString(), ok: false, error: message.slice(0, 500) })
@@ -82,11 +84,13 @@ export async function jobStatuses(deps: Deps, jobs: Job[]): Promise<JobStatus[]>
         .limit(1)
       return {
         name: job.name,
-        enabled: deps.cfg.JOBS_ENABLED && job.ready,
+        enabled: deps.cfg.JOBS_ENABLED && job.ready &&
+          (job.name !== 'commitReports' || deps.cfg.MEMO_ENABLED) &&
+          (job.name !== 'syncPublic' || Boolean(deps.cfg.SYNC_DATABASE_URL)),
         schedule: job.schedule,
         lastRunAt: last?.startedAt ?? null,
         lastOk: last?.ok ?? null,
-        lastError: last?.error ?? null,
+        lastError: last?.error ? (last.ok ? null : 'Job incomplete or failed') : null,
       }
     }),
   )

@@ -50,6 +50,7 @@ const EnvSchema = z.object({
   /** Solana RPC; defaults to the public endpoint of SOLANA_CLUSTER. */
   SOLANA_RPC_URL: z.string().url().optional(),
   /** Secret key of the dedicated Memo wallet (never a personal wallet). Unset = reports are not committed. */
+  MEMO_ENABLED: flag(false),
   MEMO_SECRET_KEY: z.string().optional(),
   /**
    * Online database the published data is copied to (Turso `libsql://…`). The collector keeps its
@@ -77,6 +78,14 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
   const cfg = parsed.data
   if (cfg.JOBS_ENABLED && !cfg.COINGECKO_API_KEY) {
     throw new ConfigError('Invalid configuration: JOBS_ENABLED needs COINGECKO_API_KEY')
+  }
+  if (cfg.MEMO_ENABLED && (!cfg.MEMO_SECRET_KEY || !cfg.JOBS_ENABLED)) {
+    throw new ConfigError('Memo requires a dedicated signer and active collector')
+  }
+  if (cfg.MEMO_ENABLED && cfg.APP_ENV === 'production' &&
+    (cfg.SOLANA_CLUSTER !== 'mainnet' || !cfg.PUBLIC_URL.startsWith('https://') ||
+      new URL(cfg.PUBLIC_URL).origin !== cfg.PUBLIC_URL)) {
+    throw new ConfigError('Production Memo requires mainnet and a canonical HTTPS origin')
   }
   return {
     ...cfg,

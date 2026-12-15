@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { formatPct, launchpadName } from '../utils/format.ts'
+import { rankLaunchpads } from '../utils/rankLaunchpads.ts'
 import Sparkline from './Sparkline.vue'
 
 export interface LeagueRow {
@@ -17,8 +18,7 @@ export interface LeagueRow {
 /** League table: fairness as a bar on a fixed 0–100 scale; rows with fewer than minTokens (default 5) tokens are flagged and listed last. */
 const props = withDefaults(defineProps<{ rows: LeagueRow[]; minTokens?: number; link?: boolean }>(), { link: true })
 const min = computed(() => props.minTokens ?? 5)
-// Too few tokens to compare: listed after the others, so a one-token launchpad never tops the league.
-const sorted = computed(() => [...props.rows].sort((a, b) => Number(a.tokens < min.value) - Number(b.tokens < min.value) || b.fairness - a.fairness))
+const sorted = computed(() => rankLaunchpads(props.rows, min.value))
 const hasTrend = computed(() => props.rows.some((r) => r.trend && r.trend.length > 1))
 </script>
 

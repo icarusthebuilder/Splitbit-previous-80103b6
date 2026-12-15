@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, onBeforeUnmount, ref } from 'vue'
 
 /**
  * One "Share" button that opens a panel of clearly labelled ways to share a report or a result:
@@ -21,15 +21,16 @@ const props = defineProps<{
   thread?: string[]
   /** Report date for the embeddable charts (reports only). */
   embedDate?: string
+  launchpadCount?: number
 }>()
 
 const dialog = ref<HTMLDialogElement | null>(null)
-const open = ref(false)
+const hasOpened = ref(false)
 const canShare = ref(false)
 onMounted(() => (canShare.value = typeof navigator !== 'undefined' && typeof navigator.share === 'function'))
 
 function show() {
-  open.value = true
+  hasOpened.value = true
   dialog.value?.showModal()
   document.documentElement.style.overflow = 'hidden'
 }
@@ -37,7 +38,6 @@ function close() {
   dialog.value?.close()
 }
 function onClosed() {
-  open.value = false
   document.documentElement.style.overflow = ''
 }
 // A click on the backdrop lands on the <dialog> itself; clicks inside land on its content.
@@ -49,17 +49,23 @@ const xIntent = computed(() => `https://x.com/intent/post?text=${encodeURICompon
 const downloadUrl = computed(() => `${props.cardUrl}${props.cardUrl.includes('?') ? '&' : '?'}download=1`)
 
 const CHARTS = [
-  { id: 'roles', label: 'Profit by role', height: 200 },
-  { id: 'fairness', label: 'Launchpad fairness', height: 440 },
-  { id: 'underwater', label: 'Retail underwater', height: 180 },
+  { id: 'roles', label: 'Profit by role', height: 316 },
+  { id: 'fairness', label: 'Launchpad fairness', height: 230 },
+  { id: 'underwater', label: 'Retail underwater', height: 264 },
 ] as const
 const chart = ref<(typeof CHARTS)[number]['id']>('roles')
 const embedCode = computed(() => {
   const c = CHARTS.find((x) => x.id === chart.value)!
+  const height = c.id === 'fairness' ? c.height + 48 * (props.launchpadCount ?? 5) : c.height
   const origin = new URL(props.url).origin
-  return `<iframe src="${origin}/embed/${c.id}?date=${props.embedDate}" width="640" height="${c.height}" style="border:0" title="Splitbit: ${c.label.toLowerCase()}"></iframe>`
+  return `<iframe src="${origin}/embed/${c.id}?date=${props.embedDate}" width="640" height="${height}" style="width:100%;max-width:640px;border:0" title="Splitbit: ${c.label.toLowerCase()}"></iframe>`
 })
 
+onBeforeUnmount(() => {
+  if (dialog.value?.open) document.documentElement.style.overflow = ''
+  clearTimeout(copyTimer)
+})
+let copyTimer: ReturnType<typeof setTimeout>
 const copied = ref<string | null>(null)
 const announce = ref('')
 async function copy(what: 'link' | 'thread' | 'embed') {
@@ -79,7 +85,8 @@ async function copy(what: 'link' | 'thread' | 'embed') {
   }
   copied.value = what
   announce.value = what === 'link' ? 'Link copied' : what === 'thread' ? 'Thread copied' : 'Embed code copied'
-  setTimeout(() => (copied.value = null), 2000)
+  clearTimeout(copyTimer)
+  copyTimer = setTimeout(() => (copied.value = null), 2000)
 }
 async function nativeShare() {
   try {
@@ -95,8 +102,8 @@ const field = 'w-full min-w-0 border border-rule bg-card px-2 py-1.5 font-mono t
 </script>
 
 <template>
-  <button type="button" class="bg-ink px-4 py-2 text-sm font-semibold text-paper hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2" aria-haspopup="dialog" @click="show">
-    {{ label }}
+  <button type="button" class="bg-ink px-4 py-2 text-sm font-semibold text-paper hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2" :aria-label="label" :data-tip="$slots.trigger ? label : undefined" aria-haspopup="dialog" @click="show">
+    <slot name="trigger">{{ label }}</slot>
   </button>
 
   <dialog
@@ -106,7 +113,7 @@ const field = 'w-full min-w-0 border border-rule bg-card px-2 py-1.5 font-mono t
     @click="onDialogClick"
     @close="onClosed"
   >
-    <div v-if="open" class="px-5 pb-6">
+    <div v-if="hasOpened" class="px-5 pb-6">
       <div class="sticky top-0 z-10 -mx-5 flex items-center justify-between gap-4 border-b border-rule bg-paper px-5 pb-3 pt-4">
         <h2 id="share-title" class="font-display text-xl font-semibold">{{ title }}</h2>
         <button type="button" class="-mr-2 px-2 text-2xl leading-none text-muted hover:text-ink" aria-label="Close" @click="close">×</button>
@@ -138,7 +145,7 @@ const field = 'w-full min-w-0 border border-rule bg-card px-2 py-1.5 font-mono t
         <p class="text-sm text-muted">Paste it anywhere. X, Telegram and Discord show the image above.</p>
         <div class="mt-2 flex gap-2">
           <input :value="url" readonly aria-label="Link" :class="field" @focus="selectAll" />
-          <button type="button" :class="btn" @click="copy('link')">{{ copied === 'link' ? 'Copied' : 'Copy' }}</button>
+          <button type="button" :class="[btn, { copied: copied === 'link' }]" @click="copy('link')">{{ copied === 'link' ? 'Copied' : 'Copy' }}</button>
         </div>
       </section>
 
@@ -156,7 +163,7 @@ const field = 'w-full min-w-0 border border-rule bg-card px-2 py-1.5 font-mono t
             <h3 class="font-medium">X thread</h3>
             <p class="text-sm text-muted">{{ thread.length }} ready-to-post tweets with the key numbers and sources.</p>
           </div>
-          <button type="button" :class="btn" @click="copy('thread')">{{ copied === 'thread' ? 'Copied' : 'Copy all' }}</button>
+          <button type="button" :class="[btn, { copied: copied === 'thread' }]" @click="copy('thread')">{{ copied === 'thread' ? 'Copied' : 'Copy all' }}</button>
         </div>
         <details class="mt-2 text-sm">
           <summary class="cursor-pointer text-muted underline underline-offset-4 hover:text-ink">Preview</summary>
@@ -188,7 +195,7 @@ const field = 'w-full min-w-0 border border-rule bg-card px-2 py-1.5 font-mono t
         </div>
         <div class="mt-2 flex items-start gap-2">
           <textarea :value="embedCode" readonly rows="5" aria-label="Embed code" :class="field" class="resize-none" @focus="selectAll" />
-          <button type="button" :class="btn" @click="copy('embed')">{{ copied === 'embed' ? 'Copied' : 'Copy' }}</button>
+          <button type="button" :class="[btn, { copied: copied === 'embed' }]" @click="copy('embed')">{{ copied === 'embed' ? 'Copied' : 'Copy' }}</button>
         </div>
       </section>
 

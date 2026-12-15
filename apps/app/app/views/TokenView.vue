@@ -1,63 +1,83 @@
 <script setup lang="ts">
-import Attribution from '../components/Attribution.vue'
-import { api } from '../utils/client.ts'
-import PageState from '../components/PageState.vue'
-import RolePnlBars from '../components/RolePnlBars.vue'
-import { formatSignedUsd, launchpadName, ROLE_BG, ROLE_SINGULAR, shortAddr } from '../utils/format.ts'
-import { useApi } from '../composables/useApi.ts'
+import { IconArrowLeft, IconChevronDown } from '@tabler/icons-vue'
+import { api } from '../utils/client'
+import { formatPct, formatUsd, launchpadName, shortAddr } from '../utils/format'
 
 const props = defineProps<{ mint: string }>()
-const { data, error, loading } = useApi(() => api.token(props.mint))
-const entry = (s: number | null) => (s === null ? '—' : s < 120 ? `${s}s` : s < 7200 ? `${Math.round(s / 60)}m` : `${Math.round(s / 3600)}h`)
+const { data: token, error, loading } = useApi(() => api.token(props.mint))
+const summary = computed(() => token.value?.summary)
+const measuredRoles = computed(() => token.value?.roles.flatMap(role => {
+  if (!summary.value) return [role]
+  const measured = summary.value.roles.find(group => group.role === role.role)
+  return measured?.wallets ? [{ ...role, wallets: measured.wallets }] : []
+}) ?? [])
+const previous = ref('/')
+onMounted(() => {
+  const back = window.history.state?.back
+  if (typeof back === 'string' && /^\/(stand|r\/\d{4}-\d{2}-\d{2})?(?:[?#]|$)/.test(back)) {
+    previous.value = back
+  }
+})
+const backLabel = computed(() => previous.value.startsWith('/stand') ? 'Wallet results'
+  : previous.value.startsWith('/r/') ? 'Daily report' : 'Today')
+const launchTime = computed(() => token.value
+  ? new Date(token.value.launchedAt).toUTCString().slice(5, 22) + ' UTC' : '')
+const percent = (value: number) => formatPct(value, 1)
 </script>
 
 <template>
-  <PageState :loading="loading" :error="error">
-    <article v-if="data" class="space-y-10">
-      <header>
-        <p class="text-sm uppercase tracking-widest text-muted">{{ launchpadName(data.launchpad ?? '') }} · launched {{ new Date(data.launchedAt).toUTCString().slice(5, 22) }} UTC</p>
-        <h1 class="font-display text-4xl font-bold">{{ data.symbol ?? 'Token' }}</h1>
-        <p class="mt-1 font-mono text-xs break-all text-muted">
-          {{ data.mint }} ·
-          <a :href="`https://solscan.io/token/${data.mint}`" target="_blank" rel="noopener" class="underline">Solscan</a> ·
-          <a :href="`https://www.geckoterminal.com/solana/tokens/${data.mint}`" target="_blank" rel="noopener" class="underline">GeckoTerminal</a>
-        </p>
-      </header>
-
-      <section aria-labelledby="net">
-        <h2 id="net" class="font-display text-2xl">Net PnL by role, 24h after launch</h2>
-        <div class="mt-4"><RolePnlBars :roles="data.roles" /></div>
-        <Attribution compact />
-      </section>
-
-      <section aria-labelledby="wallets">
-        <h2 id="wallets" class="font-display text-2xl">Biggest wallets</h2>
-        <div class="overflow-x-auto">
-          <table class="mt-4 w-full min-w-[480px] text-left text-sm">
-            <thead class="border-b border-ink text-muted">
-              <tr><th class="py-2 font-normal">Wallet</th><th class="font-normal">Role</th><th class="text-right font-normal">First buy</th><th class="text-right font-normal">PnL</th></tr>
-            </thead>
-            <tbody class="divide-y divide-rule">
-              <tr v-for="w in data.wallets" :key="w.address">
-                <td class="py-2 font-mono"><a :href="`https://solscan.io/account/${w.address}`" target="_blank" rel="noopener" class="underline decoration-rule">{{ shortAddr(w.address) }}</a></td>
-                <td>
-                  <span class="inline-flex items-center gap-1.5"><span class="inline-block size-2.5 rounded-sm" :class="ROLE_BG[w.role]" />{{ ROLE_SINGULAR[w.role] }}</span>
-                  <span v-if="w.confidence < 1" class="ml-1 text-xs text-muted" title="Inferred from average buy price">(inferred)</span>
-                </td>
-                <td class="text-right font-mono">{{ entry(w.entrySecAfterLaunch) }}</td>
-                <td class="text-right font-mono">{{ w.pnlUsd === null ? '—' : formatSignedUsd(w.pnlUsd) }}</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </section>
-
-      <details class="text-xs text-muted">
-        <summary class="cursor-pointer">Sources ({{ data.sources.length }} CoinGecko API calls)</summary>
-        <ul class="mt-2 space-y-1 font-mono break-all">
-          <li v-for="s in data.sources" :key="s.endpoint">{{ s.endpoint }} · {{ s.fetchedAt }}</li>
-        </ul>
-      </details>
-    </article>
-  </PageState>
+  <article>
+    <header>
+      <ReportNavigation :archive-detail="previous.startsWith('/r/')" />
+      <div class="token-title">
+        <NuxtLink :to="previous"><IconArrowLeft aria-hidden="true" /> {{ backLabel }}</NuxtLink>
+        <h1>{{ token?.symbol || shortAddr(mint) }}</h1>
+        <template v-if="token">
+          <p>
+            <NuxtLink v-if="token.launchpad" :to="'/launchpads/' + encodeURIComponent(token.launchpad)">
+              {{ launchpadName(token.launchpad) }}
+            </NuxtLink>
+            <time :datetime="token.launchedAt">{{ launchTime }}</time>
+          </p>
+          <TokenLinks :mint="token.mint" />
+        </template>
+      </div>
+      <div v-if="summary" v-reveal class="home-profit">
+        <span>Insider profit share &middot; First 24h</span>
+        <strong>
+          <CountValue v-if="summary.insiderSharePct != null" :value="summary.insiderSharePct" :format="percent" />
+          <template v-else>&mdash;</template>
+        </strong>
+        <small v-if="summary.profitUsd == null">No reported PnL</small>
+        <small v-else-if="!summary.profitUsd">No realized profit</small>
+        <small v-else>{{ formatUsd(summary.profitUsd) }} cashed out across all roles</small>
+      </div>
+    </header>
+    <PageState :loading="loading" :error="error">
+      <template v-if="token">
+        <section v-if="summary?.profitUsd" v-reveal aria-labelledby="who">
+          <h2 id="who">Who cashed out?</h2>
+          <HomeProfitSplit :roles="summary.roles" :wallets="summary.wallets" />
+        </section>
+        <section v-reveal :class="{ 'token-wide': !summary?.profitUsd }" aria-labelledby="net">
+          <h2 id="net">Net PnL by role</h2>
+          <p v-if="measuredRoles.length">Realized and unrealized gains and losses at 24h</p>
+          <RolePnlBars v-if="measuredRoles.length" :roles="measuredRoles" />
+          <p v-else>No wallet PnL reported yet.</p>
+        </section>
+        <TokenWallets v-if="token.wallets.length" :wallets="token.wallets" />
+        <footer v-if="token.sources.length">
+          <details class="home-detail">
+            <summary>Sources ({{ token.sources.length }}) <IconChevronDown aria-hidden="true" /></summary>
+            <ul>
+              <li v-for="(source, index) in token.sources" :key="index">
+                <code>{{ source.endpoint }}</code>
+                <time :datetime="source.fetchedAt">{{ source.fetchedAt }}</time>
+              </li>
+            </ul>
+          </details>
+        </footer>
+      </template>
+    </PageState>
+  </article>
 </template>

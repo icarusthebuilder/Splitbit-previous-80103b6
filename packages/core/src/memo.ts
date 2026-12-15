@@ -50,9 +50,14 @@ export async function findMemo(rpc: MemoLookupRpc, address: string, memo: string
   return hit ? String(hit.signature) : null
 }
 
-export async function commitMemo(opts: { rpcUrl: string; secretKey: string; memo: string; priorityMicroLamports?: number; timeoutMs?: number }): Promise<string> {
+export async function commitMemo(opts: { cluster: 'mainnet' | 'devnet'; rpcUrl: string; secretKey: string; memo: string; priorityMicroLamports?: number; timeoutMs?: number }): Promise<string> {
   const kit = await import('@solana/kit')
   const rpc = kit.createSolanaRpc(opts.rpcUrl)
+  const genesis = await rpc.getGenesisHash().send()
+  const expected = opts.cluster === 'mainnet'
+    ? '5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d'
+    : 'EtWTRABZaYq6iMfeYKouRu166VU2xqa1'
+  if (String(genesis) !== expected) throw new Error('Unexpected Solana network')
   const signer = await kit.createKeyPairSignerFromBytes(await parseSecretKey(opts.secretKey))
   const existing = await findMemo(rpc as unknown as MemoLookupRpc, signer.address, opts.memo)
   if (existing) return existing
@@ -78,7 +83,16 @@ export async function commitMemo(opts: { rpcUrl: string; secretKey: string; memo
   )
   const tx = await kit.signTransactionMessageWithSigners(message)
   const signature = kit.getSignatureFromTransaction(tx)
-  await rpc.sendTransaction(kit.getBase64EncodedWireTransaction(tx), { encoding: 'base64', preflightCommitment: 'confirmed' }).send()
+  const wire = kit.getBase64EncodedWireTransaction(tx)
+  const feeMessage = kit.getBase64Decoder().decode(tx.messageBytes) as Parameters<typeof rpc.getFeeForMessage>[0]
+  const { value: fee } = await rpc.getFeeForMessage(feeMessage).send()
+  const { value: balance } = await rpc.getBalance(signer.address).send()
+  if (fee === null || fee > 10_000n || balance < fee) throw new Error('Memo fee check failed')
+  const simulation = await rpc.simulateTransaction(wire, {
+    encoding: 'base64', sigVerify: true, commitment: 'confirmed',
+  }).send()
+  if (simulation.value.err) throw new Error('Memo simulation failed')
+  await rpc.sendTransaction(wire, { encoding: 'base64', preflightCommitment: 'confirmed' }).send()
 
   const deadline = Date.now() + (opts.timeoutMs ?? 60_000)
   while (Date.now() < deadline) {

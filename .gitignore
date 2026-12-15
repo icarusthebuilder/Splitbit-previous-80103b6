@@ -10,3 +10,6 @@ data/
 .DS_Store
 .nuxt/
 .output/
+/branding/
+
+.netlify/

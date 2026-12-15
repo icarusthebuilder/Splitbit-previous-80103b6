@@ -62,7 +62,7 @@ async function disconnect() {
       <button type="button" class="border border-ink px-3 py-1.5 font-semibold hover:bg-ink hover:text-paper" :aria-expanded="open" @click="open = !open">
         Connect Solana wallet
       </button>
-      <div v-if="open" class="absolute z-10 mt-1 w-64 border border-rule bg-card p-2 shadow-lg">
+      <Transition name="wallet"><div v-if="open" class="absolute z-10 mt-1 w-64 border border-rule bg-card p-2 shadow-lg">
         <button
           v-for="w in wallets"
           :key="w.name"
@@ -76,7 +76,7 @@ async function disconnect() {
           No Solana wallet found in this browser. Install Phantom, Solflare or Backpack, or paste an address.
         </p>
         <p class="mt-1 border-t border-rule px-2 pt-1.5 text-xs text-muted">Read-only: we only read your public address. Nothing is signed.</p>
-      </div>
+      </div></Transition>
     </template>
     <p v-if="error" class="mt-1 text-xs">{{ error }}</p>
   </div>

@@ -37,7 +37,7 @@ export function toApiError(event: H3Event, error: unknown): ApiError {
     return { error: error.message, code: error.code }
   }
   // Details stay in the log; the client gets a stable, harmless message.
-  logError('request_failed', error, { method: event.method, path: event.path })
+  logError('request_failed', error, { method: event.method })
   setResponseStatus(event, 500)
   return { error: 'Something went wrong.', code: 'internal' }
 }
